@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>One scene, four ways</title>
+<link rel="stylesheet" href="../engine/plate.css">
+<style>
+  /* The picture at the top of README.md (docs/four-ways.png) is a screenshot of this page. */
+  html, body { margin: 0; background: #0b0e13; }
+  .sheet { display: grid; grid-template-columns: 480px 202px; gap: 16px; padding: 16px; width: max-content; }
+  .col { display: grid; gap: 16px; }
+  .box { position: relative; overflow: hidden; }
+  .wide { width: 480px; height: 270px; }
+  .phone { width: 202px; height: 270px; }
+  /* the page is in day paint for the lower pictures, so the night boxes keep their own plate colour and grain */
+  .night { --plate-bg: #10141b; }
+  :root[data-paint] .night .plate::after { filter: none; opacity: .72; }
+</style>
+</head>
+<body>
+<div class="sheet" id="sheet">
+  <div class="col"><div class="box wide night" id="wn"></div><div class="box wide" id="wd"></div></div>
+  <div class="col"><div class="box phone night" id="pn"></div><div class="box phone" id="pd"></div></div>
+</div>
+<script src="../engine/scene.js"></script>
+<script src="scenes/furrows.js"></script>
+<script>
+  /* Scenes.plate reads the paint when it builds, so build the night plates first, then switch the page to day and build the day plates. */
+  const put = (id, w, h) => document.getElementById(id).appendChild(Scenes.plate('furrows', w, h));
+  put('wn', 480, 270); put('pn', 202, 270);
+  document.documentElement.setAttribute('data-paint', 'day');
+  put('wd', 480, 270); put('pd', 202, 270);
+</script>
+</body>
+</html>

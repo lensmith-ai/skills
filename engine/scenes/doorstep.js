@@ -1,4 +1,4 @@
-/* First users: three plates (doorstep, listening, hollow-queue). Painted from numbers, hard edges only. */
+/* Three scenes: doorstep, listening, hollow-queue. Painted from numbers, hard edges only. */
 (function (S) {
  'use strict';
  const K = S.kit, C = K.C;

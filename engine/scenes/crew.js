@@ -1,4 +1,4 @@
-/* Team stage: three plates (crew, threecamps, firstup). Hard edges, stepped light, one amber hue on a night ground. */
+/* Three scenes: crew, threecamps, firstup. Hard edges, stepped light, one amber hue on a night ground. */
 (function (S) {
  'use strict';
  const K = S.kit, C = K.C, F = K.F;

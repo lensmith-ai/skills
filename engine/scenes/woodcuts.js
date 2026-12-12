@@ -1,4 +1,6 @@
-/* Woodcuts for the spaces between the claim plates. The same cut lamp recurs at every scale. */
+/* Woodcut scenes: one cut lamp on a paper landscape, drawn at nine sizes, from one large lamp to a row of eight small ones.
+   Each scene id is 'woodcut' plus a name: bridge, folio, bench, fork, lock, terrace, court, valley, harbor.
+   The harbor scene exists once for each number of lit lamps (woodcutharborlit1 to woodcutharborlit8). */
 (() => {
   'use strict';
   const { register, kit: K } = window.Scenes;
@@ -25,7 +27,7 @@
       + join + '</g>';
   }
 
-  // One lamp stands on the end slab for each place in the row. A kept claim lights one: hard-edged painted light, no halo.
+  // One lamp stands on the end slab for each place in the row. A lit lamp is painted light with hard edges and no halo.
   const LAMP_PLACES = 8;
   function slabLamp(x, y, u, lit) {
     let g = `<g class="lamp-post${lit ? ' lamp-lit' : ''}" transform="translate(${F(x)} ${F(y)}) scale(${F(u * 100) / 100})">`;
@@ -49,15 +51,15 @@
   }
 
   const designs = {
-    landing: { horizon: .76, sun: [-.11, -.19, .56], seed: 33, shape: 'bridge', size: 1.75, layout: [1, 1] },
-    idea: { horizon: .73, sun: [.25, -.23, .36], seed: 23, shape: 'folio', size: 2.1, layout: [1, 1] },
-    build: { horizon: .74, sun: [-.24, -.22, .40], seed: 18, shape: 'bench', size: 1.62, layout: [2, 1] },
-    firstusers: { horizon: .7, sun: [.28, -.27, .34], seed: 197, shape: 'fork', size: 1.02, layout: [2, 2] },
-    fit: { horizon: .76, sun: [-.25, -.26, .44], seed: 142, shape: 'lock', size: .76, layout: [4, 2] },
-    growth: { horizon: .7, sun: [.26, -.22, .33], seed: 87, shape: 'terrace', size: .64, layout: [4, 4] },
-    team: { horizon: .66, sun: [-.24, -.23, .38], seed: 61, shape: 'court', size: .52, layout: [8, 4] },
-    scale: { horizon: .59, sun: [.24, -.22, .37], seed: 10, shape: 'valley', size: .42, layout: [8, 8] },
-    end: { horizon: .6, sun: [-.37, -.28, .44], seed: 43, shape: 'harbor', size: .38, layout: [8, 8], lamps: true },
+    bridge: { horizon: .76, sun: [-.11, -.19, .56], seed: 33, shape: 'bridge', size: 1.75, layout: [1, 1] },
+    folio: { horizon: .73, sun: [.25, -.23, .36], seed: 23, shape: 'folio', size: 2.1, layout: [1, 1] },
+    bench: { horizon: .74, sun: [-.24, -.22, .40], seed: 18, shape: 'bench', size: 1.62, layout: [2, 1] },
+    fork: { horizon: .7, sun: [.28, -.27, .34], seed: 197, shape: 'fork', size: 1.02, layout: [2, 2] },
+    lock: { horizon: .76, sun: [-.25, -.26, .44], seed: 142, shape: 'lock', size: .76, layout: [4, 2] },
+    terrace: { horizon: .7, sun: [.26, -.22, .33], seed: 87, shape: 'terrace', size: .64, layout: [4, 4] },
+    court: { horizon: .66, sun: [-.24, -.23, .38], seed: 61, shape: 'court', size: .52, layout: [8, 4] },
+    valley: { horizon: .59, sun: [.24, -.22, .37], seed: 10, shape: 'valley', size: .42, layout: [8, 8] },
+    harbor: { horizon: .6, sun: [-.37, -.28, .44], seed: 43, shape: 'harbor', size: .38, layout: [8, 8], lamps: true },
   };
 
   function scenery(shape, w, h, x, y, u) {
@@ -163,7 +165,7 @@
     const far = ridge(-32, 36, cfg.seed), middle = ridge(-1, 28, cfg.seed + 14), front = ridge(39, 22, cfg.seed + 42);
     let ink = rect(0, 0, w, h, dark) + K.skyBands(w, high + 42 * u, [1.25, 1.2, 1, 1, .8, .8, .85]);
     ink += K.stars(R, w, high, wide ? 68 : 27, sky, 1) + woodSun(sky.x, sky.y, sky.r);
-    ink += K.streaks(R, w, high, sky.x, sky.r, u, id === 'landing' ? 16 : 9, 360 * u);
+    ink += K.streaks(R, w, high, sky.x, sky.r, u, id === 'bridge' ? 16 : 9, 360 * u);
     ink += K.birds([[sky.x + 1.15 * sky.r, sky.y - .37 * sky.r, 1], [sky.x + 1.43 * sky.r, sky.y - .48 * sky.r, 0]], u, paper);
     const fills = [stone, '#202431', near];
     [far, middle, front].forEach((p, i) => {
@@ -180,23 +182,23 @@
         const split = cfg.shape === 'court' ? Math.sign(across) * 11 : cfg.shape === 'harbor' ? Math.sign(across) * 8 : 0;
         const cx = x + u * (across * space * (1 + deep * .026) + deep * slip + split);
         const cy = y + u * (deep * (rows === 8 ? 16 : rows === 2 ? 43 : 33) + across * (cfg.shape === 'lock' ? -5 : 2));
-        ink += lamp(cx, cy, cfg.size * u * (1 + deep * .08), id === 'idea');
+        ink += lamp(cx, cy, cfg.size * u * (1 + deep * .08), id === 'folio');
       }
     }
     if (cfg.lamps) {
       const place = (i) => [x + u * (i - (LAMP_PLACES - 1) / 2) * 52, y + u * (97 + i * .4)];
       for (let i = 0; i < LAMP_PLACES; i += 1) { const [lx, ly] = place(i); ink += slabLamp(lx, ly, u * 1.05, i < (cfg.lit || 0)); }
     }
-    if (id === 'landing' || id === 'end') {
-      const inset = wide ? 30 * u : 12, bottom = y + (id === 'end' ? 79 : 110) * u;
+    if (id === 'bridge' || id === 'harbor') {
+      const inset = wide ? 30 * u : 12, bottom = y + (id === 'harbor' ? 79 : 110) * u;
       const corners = [[inset, inset, 1, 1], [w - inset, inset, -1, 1], [inset, bottom, 1, -1], [w - inset, bottom, -1, -1]];
       corners.forEach(([a, b, sx, sy]) => { ink += strokeP(`M${F(a)} ${F(b + 13 * sy)}V${F(b)}H${F(a + 13 * sx)}`, paper, 1, 'opacity=".66"'); });
-      if (id === 'end') ink += rect(inset + 9, bottom - 17, 32, 7, 'none', `stroke="${paper}" opacity=".45"`);
+      if (id === 'harbor') ink += rect(inset + 9, bottom - 17, 32, 7, 'none', `stroke="${paper}" opacity=".45"`);
     }
     return { layers: [{ cls: 'opening-ink', inner: ink }], kind: 'opening' };
   }
 
-  Object.entries(designs).forEach(([id, cfg]) => register(`opening${id}`, { build: (w, h) => build(id, cfg, w, h) }));
-  // The end scene once per number of lit lamps (the page asks for the count it needs).
-  for (let n = 1; n <= LAMP_PLACES; n += 1) register(`openingendlit${n}`, { build: (w, h) => build('end', Object.assign({}, designs.end, { lit: n }), w, h) });
+  Object.entries(designs).forEach(([id, cfg]) => register(`woodcut${id}`, { build: (w, h) => build(id, cfg, w, h) }));
+  // The harbor scene once per number of lit lamps (the page asks for the count it needs).
+  for (let n = 1; n <= LAMP_PLACES; n += 1) register(`woodcutharborlit${n}`, { build: (w, h) => build('harbor', Object.assign({}, designs.harbor, { lit: n }), w, h) });
 })();

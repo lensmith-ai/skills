@@ -1,6 +1,6 @@
 /* Scene engine for the plates: every picture is a list of layers, back to front, drawn as inline SVG.
    Hard edges only: banded sky, stepped sun, layered hills with rim lines, hairline details, figures, shadows.
-   Nothing here takes data from the page's story data; all markup is built from numbers. */
+   Nothing here takes data from the page; all markup is built from numbers. */
 (function (root) {
   'use strict';
   const NS = 'http://www.w3.org/2000/svg';
@@ -663,7 +663,7 @@
   function parse(str) {
     const doc = new DOMParser().parseFromString(str, 'image/svg+xml');
     const node = document.importNode(doc.documentElement, true);
-    /* the site's content policy refuses inline CSS attributes in markup: write data-css="name:value;name:value" and it is set here */
+    /* a page whose content security policy refuses inline style attributes can still style a shape: write data-css="name:value;name:value" and it is set here */
     const set = (el) => el.dataset.css.split(';').forEach((kv) => { const i = kv.indexOf(':'); if (i > 0) el.style.setProperty(kv.slice(0, i).trim(), kv.slice(i + 1).trim()); });
     if (node.dataset && node.dataset.css) set(node);
     node.querySelectorAll('[data-css]').forEach(set);
@@ -749,12 +749,11 @@
 
   /* a plate is a stack of HTML layers, each holding one SVG, so any layer can be wiped, lifted or slid */
   function plate(figure, w, h) {
-    // The story passes its short art height at every width. On a laptop
-    // the plate fills the viewport; matching that viewBox avoids a slice
-    // through both ends of the painting. The preview already passes it.
+    // A page may pass its short art height at every width. When the plate is as wide as the window (760 px or more), it fills the
+    // window, so its height becomes at least the window's height; matching that viewBox avoids a slice through both ends of the painting.
     if (w >= 760 && w === root.innerWidth) h = Math.max(h, root.innerHeight);
-    // An opening id that is not registered is a mistake in the page, not a reason to paint something else.
-    if (!SCENES[figure] && /^opening/.test(figure)) throw new Error('no scene named ' + figure);
+    // A woodcut id that is not registered is a mistake in the page, not a reason to paint something else.
+    if (!SCENES[figure] && /^woodcut/.test(figure)) throw new Error('no scene named ' + figure);
     const sc = (SCENES[figure] || SCENES.dawn)(w, h);
     const box = document.createElement('div');
     box.className = 'plate plate-' + figure;
@@ -771,9 +770,9 @@
     return box;
   }
 
-  /* ---------- the five crops for the questions: small scenes, each its own sun and ground ---------- */
-  function band(variant, w, h, stage) {
-    const shift = Number(stage) || 0;
+  /* ---------- five small crops (bands): small scenes, each its own sun and ground; a step number shifts which of the five is drawn ---------- */
+  function band(variant, w, h, step) {
+    const shift = Number(step) || 0;
     const v = (variant + shift) % 5;
     const u = .5, R = rnd(100 + variant * 17 + shift * 71);
     const hy = h * [.62, .5, .66, .58, .7][v];
@@ -815,10 +814,10 @@
     }
     return s;
   }
-  function bandEl(variant, w, h, stage) {
+  function bandEl(variant, w, h, step) {
     const d = document.createElement('div');
     d.className = 'band-art';
-    d.appendChild(paintNode(parse(wrapSvg(w, h, band(variant, w, h, stage))), 'band'));
+    d.appendChild(paintNode(parse(wrapSvg(w, h, band(variant, w, h, step))), 'band'));
     return d;
   }
 

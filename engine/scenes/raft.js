@@ -1,3 +1,4 @@
+/* Three scenes: raft, onepath, stakes. */
 (function (S) {
   'use strict';
   const K = S.kit, C = K.C;

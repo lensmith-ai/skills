@@ -4,8 +4,8 @@
    3. Switching back to night gives the first night pictures again (nothing was kept from the day paint), and day again after that.
    4. Every picture is different in the two paints.
    5. No scene throws.
-   The pictures compared are: every registered scene at a phone width and a wide width, the question strips (five crops at three
-   stages and both widths) and the one square picture. The result is one line, PASS with the counts or FAIL with the first difference.
+   The pictures compared are: every registered scene at a phone width and a wide width, the five small crops (bands) at three
+   steps and both widths and the one square picture. The result is one line, PASS with the counts or FAIL with the first difference.
    To test a scene file of your own, add a script tag for it in contract-test.html, above contract-test.js. */
 (function () {
   'use strict';
@@ -16,7 +16,7 @@
     S.ids().forEach((id) => SIZES.forEach(([w, h]) => {
       try { out['scene ' + id + ' ' + w + 'x' + h] = S.plate(id, w, h).outerHTML; } catch (e) { out['scene ' + id + ' ' + w + 'x' + h] = 'THREW ' + e.message; }
     }));
-    for (let v = 0; v < 5; v += 1) [0, 3, 6].forEach((stage) => SIZES.forEach(([w]) => { out['strip ' + v + '/' + stage + ' ' + w] = S.bandEl(v, w, 92, stage).outerHTML; }));
+    for (let v = 0; v < 5; v += 1) [0, 3, 6].forEach((step) => SIZES.forEach(([w]) => { out['strip ' + v + '/' + step + ' ' + w] = S.bandEl(v, w, 92, step).outerHTML; }));
     out['square picture'] = S.pictureSvg('test');
     return out;
   }

@@ -1,5 +1,5 @@
-/* Fit stage: three plates. strike (many pits, one gusher, a seam of rigs), rollcall (a stand of benches, each place lit or empty),
-   twofields (one spring, two channels, two trades). Hard edges, stepped light, amber only for what the claim is about. */
+/* Three scenes: strike (many pits, one gusher, a seam of rigs), rollcall (a stand of benches, each place lit or empty),
+   twofields (one spring, two channels, two trades). Hard edges, stepped light, amber only for the one thing the picture is about. */
 (function (S) {
   'use strict';
   const K = S.kit, C = K.C;

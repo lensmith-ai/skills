@@ -1,4 +1,4 @@
-/* Stage: scale. Three plates: threelines, harborrings, beacons. */
+/* Three scenes: threelines, harborrings, beacons. */
 (function (S) {
  'use strict';
  const K = S.kit, C = K.C, F = K.F;

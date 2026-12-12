@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-/* Self-test of the three browser helpers in this folder (run-contract-test.js, measure-contrast.js, measure-weight.js).
+/* Self-test of the two browser helpers in this folder (run-contract-test.js and measure-contrast.js).
    usage: node tools/test-tools.js     Needs node and Playwright (npm i playwright && npx playwright install chromium) for the page cases.
    Prints one line per case, then TOOLS PASS with the count or TOOLS FAIL with the number that failed. Exit 0 only when every case passes.
    It works on a copy of this folder in the system's temporary folder (fixtures are written there, never here) and removes the copy at the end.
@@ -38,7 +38,7 @@ const run = (script, args, env, timeout, pre) => cp.spawnSync('node', (pre || []
     fs.writeFileSync(path.join(tmp, 'secret.txt'), 'OUTSIDE-SECRET');
     fs.symlinkSync(path.join(tmp, 'secret.txt'), path.join(jail, 'link-file')); fs.symlinkSync(tmp, path.join(jail, 'link-dir'));
     fs.symlinkSync(path.join(jail, 'ok.html'), path.join(jail, 'link-inside'));
-    for (const tool of ['run-contract-test', 'measure-contrast', 'measure-weight']) {
+    for (const tool of ['run-contract-test', 'measure-contrast']) {
       current = tool;
       const mod = require(path.join(PKG, 'tools', tool + '.js'));
       const server = mod.createServer(fs.realpathSync(jail));
@@ -120,9 +120,7 @@ const run = (script, args, env, timeout, pre) => cp.spawnSync('node', (pre || []
     }
     r = run(path.join(copy, 'tools/run-contract-test.js'), [], { FORCE_STATUS: '500', FORCE_PATH: '/tools/contract-test.html' }, 90000, ['-r', hook]);
     ok('contract runner: the server answers a real HTTP 500 for the test page: FAIL and exit 1', r.status === 1 && /^FAIL the contract test page did not load \(HTTP 500\)/.test(r.stdout) && !r.error, 'exit ' + r.status + ' ' + r.stdout.trim());
-    r = run(path.join(copy, 'tools/measure-weight.js'), [path.join(tmp, 'w2.json')], { FORCE_STATUS: '404', FORCE_PATH: '/tools/contract-test.html' }, 90000, ['-r', hook]);
-    ok('weight tool: the server answers a real HTTP 404 for the test page: FAIL and exit 1', r.status === 1 && /^FAIL the test page did not load \(HTTP 404\)/.test(r.stdout) && !r.error, 'exit ' + r.status + ' ' + r.stdout.trim());
-    for (const t of ['run-contract-test', 'measure-contrast', 'measure-weight']) {
+    for (const t of ['run-contract-test', 'measure-contrast']) {
       r = run(path.join(copy, 'tools', t + '.js'), t === 'measure-contrast' ? ['good.html'] : [], {}, 30000, ['-r', nopw]);
       ok(t + ': Playwright not installed: says so and exits 2', r.status === 2 && /Playwright is not installed/.test(r.stderr) && !r.error, 'exit ' + r.status + ' ' + r.stderr.trim());
     }
@@ -145,8 +143,6 @@ const run = (script, args, env, timeout, pre) => cp.spawnSync('node', (pre || []
     }
     r = cc(['good.html'], { PLAYWRIGHT_BROWSERS_PATH: path.join(tmp, 'no-browsers') });
     ok('contrast tool: a browser that cannot start ends with CONTRAST FAIL and exit 1 (does not hang)', r.status === 1 && /CONTRAST FAIL the measurement could not be completed/.test(r.stdout) && !r.error, 'exit ' + r.status + ' ' + r.stdout.slice(0, 160) + (r.error || ''));
-    r = run(path.join(copy, 'tools/measure-weight.js'), [path.join(tmp, 'w.json')], { PLAYWRIGHT_BROWSERS_PATH: path.join(tmp, 'no-browsers') }, 60000);
-    ok('weight tool: a browser that cannot start ends with FAIL and exit 1 (does not hang)', r.status === 1 && /^FAIL/.test(r.stdout) && !r.error, 'exit ' + r.status + ' ' + r.stdout.slice(0, 120) + (r.error || ''));
     await new Promise((rr) => { blocker.close(rr); if (blocker.closeAllConnections) blocker.closeAllConnections(); });
   } catch (e) {
     ok('the self-test itself ran to the end', false, e && e.stack ? e.stack.split('\n').slice(0, 3).join(' / ') : e);

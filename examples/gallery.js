@@ -4,13 +4,21 @@
   'use strict';
   const SIZES = { phone: [390, 520], wide: [960, 540] };
   const GROUPS = [
-    { title: 'Examples written for this package', note: 'Each shows one lesson. Their code is in examples/scenes/, each under 120 lines.', items: [
+    { title: 'Examples', note: 'Each shows one lesson. Their code is in examples/scenes/.', items: [
       ['headland', 'Headland', 'Lesson 1: layers and the shared kit.'],
       ['furrows', 'Furrows', 'Lesson 2: two compositions, one for a phone and one for a wide screen.'],
       ['moon-lake', 'Moon lake', 'Lesson 3: a second paint, and one colour the day map would get wrong.'],
     ] },
-    { title: 'From Zero to scale', note: 'A handful of the 21 scenes the engine was built for, drawn by the same engine.', items: [
-      ['reach', 'reach'], ['story', 'story'], ['facade', 'facade'], ['raft', 'raft'], ['doorstep', 'doorstep'], ['millwheel', 'millwheel'], ['threelines', 'threelines'], ['harborrings', 'harborrings'], ['openinglanding', 'landing picture'],
+    { title: 'More scenes', note: 'Larger scenes drawn with the same engine and kit. Their code is in engine/scenes/.', items: [
+      ['reach', 'Field rows', 'Rows of small figures in a lit field, with pylons and a low sun.'],
+      ['story', 'Valley road', 'A road winding down a valley toward a small sun.'],
+      ['facade', 'Shop front', 'A shop front propped from behind, with a huge low sun behind it.'],
+      ['raft', 'Raft', 'A boat frame on a shore and a sailing boat out on the water.'],
+      ['doorstep', 'Doorstep', 'A street at dusk with a figure at the end and pools of light on the ground.'],
+      ['millwheel', 'Millwheel', 'A large wheel with pipes and ladders, the sun behind it.'],
+      ['threelines', 'Three lines', 'A rail platform with a figure holding a lamp.'],
+      ['harborrings', 'Harbor rings', 'A ring of boats around a lighthouse.'],
+      ['woodcutbridge', 'Bridge woodcut', 'A cube on a winding road under a large sun, cut in the woodcut style.'],
     ] },
   ];
   const root = document.documentElement;
@@ -31,7 +39,7 @@
         frame.appendChild(Scenes.plate(id, w, h));
         const cap = document.createElement('figcaption');
         const b = document.createElement('b'); b.textContent = name; cap.appendChild(b);
-        cap.appendChild(document.createTextNode(lesson || 'Zero to scale, scene "' + id + '".'));
+        cap.appendChild(document.createTextNode(lesson || ''));
         fig.append(frame, cap); grid.appendChild(fig);
       });
       main.append(head, note, grid);
