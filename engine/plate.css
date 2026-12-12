@@ -1,0 +1,11 @@
+/* The CSS a plate needs. Link this file, or copy these rules into your own style sheet.
+   A plate is a box (div.plate) holding one div.pl per layer, each with one SVG. Put it inside a box that has a size and position:relative;
+   the plate fills that box. The grain is a 160 px tile laid over the plate by CSS (it is not drawn in SVG).
+   The first rule sets the colour behind the picture; day paint (html[data-paint="day"]) has its own colour and a lighter grain. */
+:root { --plate-bg: #10141b; }
+:root[data-paint="day"] { --plate-bg: #f2e8d1; }
+.plate { position: absolute; inset: 0; background: var(--plate-bg); }
+.pl { position: absolute; inset: 0; }
+.pl svg { display: block; width: 100%; height: 100%; }
+.plate::after, .band-art::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: url(grain.png); background-size: 160px 160px; image-rendering: pixelated; opacity: .72; }
+:root[data-paint="day"] .plate::after, :root[data-paint="day"] .band-art::after { filter: invert(1); opacity: .38; }

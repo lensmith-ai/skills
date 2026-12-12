@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Preview one scene</title>
+<link rel="stylesheet" href="../engine/plate.css">
+<style>html, body { margin: 0; background: #888; } #box { position: relative; overflow: hidden; }</style>
+</head>
+<body>
+<div id="box"></div>
+<script src="../engine/scene.js"></script>
+<script src="../engine/scenes/build.js"></script>
+<script src="../engine/scenes/first-users.js"></script>
+<script src="../engine/scenes/fit.js"></script>
+<script src="../engine/scenes/growth.js"></script>
+<script src="../engine/scenes/team.js"></script>
+<script src="../engine/scenes/scale.js"></script>
+<script src="../engine/scenes/openings.js"></script>
+<script src="scenes/headland.js"></script>
+<script src="scenes/furrows.js"></script>
+<script src="scenes/moon-lake.js"></script>
+<!-- Add the script tag for a scene file of your own here, then open preview.html?id=your-scene&w=390&h=520&paint=day -->
+<script>
+  /* Shows ONE scene at an exact size, so a screenshot of #box is the picture. Query: id (a registered scene id), w and h in pixels, paint=day for day paint, text=1 for a line of test text over the left side. */
+  const q = new URLSearchParams(location.search);
+  const w = Number(q.get('w')) || 390, h = Number(q.get('h')) || 520, id = q.get('id') || 'headland';
+  if (q.get('paint') === 'day') document.documentElement.setAttribute('data-paint', 'day');
+  const box = document.getElementById('box');
+  box.style.width = w + 'px'; box.style.height = h + 'px';
+  box.appendChild(Scenes.plate(id, w, h));
+  /* text=1 lays a line of text over the quiet left third, so tools/measure-contrast.js can measure it on the real pixels */
+  if (q.get('text')) {
+    const p = document.createElement('p');
+    p.textContent = 'A line of text over the quiet side of the picture.';
+    p.style.cssText = 'position:absolute;left:20px;top:20px;margin:0;max-width:' + Math.round(w * .3) + 'px;font:20px/1.35 system-ui,sans-serif;color:' + (q.get('paint') === 'day' ? '#211a11' : '#f2efe8');
+    box.appendChild(p);
+  }
+</script>
+</body>
+</html>

@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark light">
+<title>Code-drawn scenes: example gallery</title>
+<link rel="stylesheet" href="../engine/plate.css">
+<link rel="stylesheet" href="gallery.css">
+</head>
+<body data-size="phone">
+<header>
+  <h1>Code-drawn scenes</h1>
+  <p class="lede">Every picture on this page is drawn by a short program when the page opens. No scene is an image file: the only image is one small grain texture laid over them. Switch the paint and the size and the pictures are drawn again from the same code.</p>
+  <div class="controls" role="group" aria-label="Controls">
+    <div class="group" role="group" aria-label="Paint"><span>Paint</span><button type="button" data-paint-choice="night" aria-pressed="true">Night</button><button type="button" data-paint-choice="day" aria-pressed="false">Day</button></div>
+    <div class="group" role="group" aria-label="Size"><span>Size</span><button type="button" data-size-choice="phone" aria-pressed="true">Phone</button><button type="button" data-size-choice="wide" aria-pressed="false">Wide</button></div>
+  </div>
+</header>
+<main id="main"></main>
+<footer>MIT licence. The three examples were written for this package. The others come from the Zero to scale project and are drawn by the same engine. See NOTICE.md.</footer>
+<script src="../engine/scene.js"></script>
+<script src="../engine/scenes/build.js"></script>
+<script src="../engine/scenes/first-users.js"></script>
+<script src="../engine/scenes/fit.js"></script>
+<script src="../engine/scenes/growth.js"></script>
+<script src="../engine/scenes/team.js"></script>
+<script src="../engine/scenes/scale.js"></script>
+<script src="../engine/scenes/openings.js"></script>
+<script src="scenes/headland.js"></script>
+<script src="scenes/furrows.js"></script>
+<script src="scenes/moon-lake.js"></script>
+<script src="gallery.js"></script>
+</body>
+</html>

@@ -1,0 +1,25 @@
+/* Gallery page styles: plain CSS, no web fonts, nothing loaded from another host. */
+:root { --bg: #0b0e13; --fg: #f2efe8; --mute: #aeb4bd; --line: #2a313c; --accent: #ffb020; --card: #10141b; }
+:root[data-paint="day"] { --bg: #f5efe3; --fg: #211a11; --mute: #51463a; --line: #cfc4af; --accent: #8a4d08; --card: #fbf7ee; }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--fg); font: 16px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
+header, main { max-width: 1180px; margin: 0 auto; padding: 0 20px; }
+h1 { margin: 28px 0 6px; font: 400 clamp(32px, 6vw, 52px)/1.05 ui-serif, Georgia, serif; letter-spacing: -.02em; }
+.lede { max-width: 62ch; margin: 0 0 18px; color: var(--mute); }
+.controls { display: flex; flex-wrap: wrap; gap: 14px 28px; margin: 0 0 22px; }
+.group { display: flex; align-items: center; gap: 6px; }
+.group > span { margin-right: 4px; color: var(--mute); font-size: 14px; }
+button { min-width: 44px; min-height: 44px; padding: 0 16px; border: 1px solid var(--line); border-radius: 3px; background: transparent; color: var(--fg); font: 600 14px/1 system-ui, sans-serif; cursor: pointer; }
+button[aria-pressed="true"] { border-color: var(--accent); box-shadow: inset 0 -3px 0 var(--accent); color: var(--fg); }
+button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+h2 { margin: 30px 0 4px; font: 600 15px/1.3 system-ui, sans-serif; letter-spacing: .06em; text-transform: uppercase; color: var(--mute); }
+.note { margin: 0 0 14px; color: var(--mute); font-size: 14px; max-width: 70ch; }
+.grid { display: grid; gap: 18px; grid-template-columns: repeat(auto-fill, minmax(min(240px, 100%), 1fr)); margin-bottom: 8px; }
+body[data-size="wide"] .grid { grid-template-columns: repeat(auto-fill, minmax(min(380px, 100%), 1fr)); }
+figure { margin: 0; background: var(--card); border: 1px solid var(--line); }
+.frame { position: relative; overflow: hidden; aspect-ratio: 390 / 520; }
+body[data-size="wide"] .frame { aspect-ratio: 960 / 540; }
+figcaption { padding: 10px 12px 12px; font-size: 14px; color: var(--mute); }
+figcaption b { display: block; color: var(--fg); font: 600 15px/1.3 system-ui, sans-serif; }
+footer { max-width: 1180px; margin: 24px auto 40px; padding: 0 20px; color: var(--mute); font-size: 14px; }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }

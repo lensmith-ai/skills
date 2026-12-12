@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Text over a picture: a demonstration for the contrast tool</title>
+<link rel="stylesheet" href="../engine/plate.css">
+<style>
+  html, body { margin: 0; height: 100%; background: #0b0e13; color: #f2efe8; font: 16px/1.4 system-ui, sans-serif; }
+  :root[data-paint="day"] body { background: #f5efe3; color: #211a11; }
+  .stage { position: relative; width: 100%; height: 100%; max-width: 480px; margin: 0 auto; overflow: hidden; }
+  p { position: absolute; margin: 0; padding: 0 20px; max-width: 24ch; }
+  .safe { left: 0; top: 24px; font-size: 22px; }
+  .risky { left: 0; top: 30%; font-size: 18px; color: #4a5568; }
+  :root[data-paint="day"] .risky { color: #d9cbb0; }
+</style>
+</head>
+<body>
+<div class="stage" id="stage"></div>
+<script src="../engine/scene.js"></script>
+<script src="../engine/scenes/build.js"></script>
+<script src="../engine/scenes/first-users.js"></script>
+<script src="../engine/scenes/fit.js"></script>
+<script src="../engine/scenes/growth.js"></script>
+<script src="../engine/scenes/team.js"></script>
+<script src="../engine/scenes/scale.js"></script>
+<script src="../engine/scenes/openings.js"></script>
+<script src="scenes/headland.js"></script>
+<script>
+  /* The page chooses the paint from ?paint=day, builds the picture at the stage's size, and lays two lines of text over it.
+     The first line sits on the quiet sky and reads well. The second is set in nearly the tone of the sky behind it, and does not. */
+  const q = new URLSearchParams(location.search);
+  if (q.get('paint') === 'day') document.documentElement.setAttribute('data-paint', 'day');
+  const stage = document.getElementById('stage');
+  const w = Math.min(480, innerWidth), h = innerHeight;
+  stage.appendChild(Scenes.plate('headland', w, h));
+  stage.insertAdjacentHTML('beforeend', '<p class="safe">Readable text sits where the picture is quiet.</p><p class="risky">Text in nearly the tone of the picture behind it cannot be read.</p>');
+</script>
+</body>
+</html>
