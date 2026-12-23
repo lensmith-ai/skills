@@ -1,6 +1,6 @@
 # Notice
 
-Everything in this repository is under the MIT licence in `LICENSE`, copyright 2026 Arya Murthi. That covers the engine, the scene files, the example scenes, the pictures the code draws, the tools and the documents.
+Everything in this folder is under the MIT licence in `LICENSE`, copyright 2026 Arya Murthi. That covers the engine, the scene files, the example scenes, the pictures the code draws, the tools and the documents.
 
 ## What is here
 - `engine/` is the picture engine; `engine/scenes/` holds its larger example scenes.

@@ -1,11 +1,11 @@
 ---
 name: code-drawn-scenes
-description: Draw a flat, hard-edged picture as a short JavaScript scene function that returns layers of SVG, composed separately for a phone and a wide screen and repainted in a day theme, then check it with this repository's tools. Use when the user wants a picture that lives in code (landscapes, rooms, objects, small figures, light and shadow in steps) and can be rebuilt identically. Do not use for photographs, portraits or faces, logos, text inside a picture, painted texture or soft blurred light.
+description: Draw a flat, hard-edged picture as a short JavaScript scene function that returns layers of SVG, composed separately for a phone and a wide screen and repainted in a day theme, then check it with the tools beside this file. Use when the user wants a picture that lives in code (landscapes, rooms, objects, small figures, light and shadow in steps) and can be rebuilt identically. Do not use for photographs, portraits or faces, logos, text inside a picture, painted texture or soft blurred light.
 ---
 
 # Code-drawn scenes
 
-You draw a picture as a function of its width and height. The engine in `engine/` turns the function's layers into SVG in the browser. Paths are from the root of this repository; if you only have this file, get the repository first (README.md), because the steps use its engine, tools and examples. Reference for every step: [docs/authoring-guide.md](docs/authoring-guide.md).
+You draw a picture as a function of its width and height. The engine in `engine/` turns the function's layers into SVG in the browser. Paths are from the folder that holds this file; if you only have this file, get the whole folder first (README.md), because the steps use its engine, tools and examples. Reference for every step: [docs/authoring-guide.md](docs/authoring-guide.md).
 
 ## 1. Decide whether to use it
 
