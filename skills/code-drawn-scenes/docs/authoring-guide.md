@@ -1,6 +1,6 @@
 # Authoring guide
 
-The reference behind [SKILL.md](../SKILL.md): how a scene works, the kit, colour and the day theme, sizes, mounting, and what each check proves. Commands run from the root of the repository. Serve it with `python3 -m http.server 8000 --bind 127.0.0.1` and open `http://127.0.0.1:8000/...`.
+The reference behind [SKILL.md](../SKILL.md): how a scene works, the kit, colour and the day theme, sizes, mounting, and what each check proves. **Every command, path and new file in this guide belongs in the skill folder: the one that holds `SKILL.md`** (in a clone of the skills repository, `skills/code-drawn-scenes/`). Go there first. Serve it with `python3 -m http.server 8000 --bind 127.0.0.1` and open `http://127.0.0.1:8000/...`.
 
 Contents: [What a scene is](#what-a-scene-is) · [Worked example](#worked-example-two-peaks) · [The kit](#the-kit) · [Sizes](#sizes) · [Colour and the day theme](#colour-and-the-day-theme) · [Mounting a scene](#mounting-a-scene) · [Your own helpers](#your-own-helpers) · [Checks and their scope](#checks-and-their-scope) · [Pitfalls](#pitfalls) · [Changing the look](#changing-the-look)
 
@@ -8,7 +8,7 @@ Contents: [What a scene is](#what-a-scene-is) · [Worked example](#worked-exampl
 
 A scene is a function of a width and a height. It returns layers, back to front. Each layer is a string of SVG shapes made from numbers. The engine (`engine/scene.js`) wraps each layer in its own SVG, stacks the layers, and, when the page asks for the day theme, turns every colour into its day colour. A picture is never stored: it is drawn when the page asks, at the size the page asks for. Three things follow:
 
-1. A scene must be a pure function: the same width and height give the same text.
+1. A scene must be a pure function: the same width, height and theme give the same text from the same engine.
 2. The size is an input, so the scene decides how to look at each size.
 3. The theme is read at every draw, so one scene can be drawn in two themes.
 
@@ -18,7 +18,7 @@ A figure on a ridge, two hill lines and a low sun, about 40 lines.
 
 **1. Write the picture in words.** "A small figure stands on a near ridge and looks at a low sun that sits behind a far ridge. The light comes from the sun: every hill edge that faces it has a thin rim. The far ridge is lighter than the near one. On a phone the sun is centred and small. On a wide screen it is larger and sits to the right, and the left is left quiet." The closest example is `examples/scenes/furrows.js` (one sun, two hill lines).
 
-**2. Start with the smallest scene that draws.** Save `two-peaks.js` in the root of the repository:
+**2. Start with the smallest scene that draws.** Save `two-peaks.js` in the skill folder, beside `SKILL.md`:
 
 ```js
 Scenes.register('two-peaks', {
@@ -147,7 +147,7 @@ box.replaceChildren(Scenes.plate('my-scene', 390, 520));      // build it again;
 
 An id that is not registered draws the engine's `dawn` scene (an id that starts with `woodcut` throws instead). `Scenes.ids()` lists the registered ids and `Scenes.isDay()` says which theme is on. A scene may also register an `enter(plate, delay, ctx)` function for an arrival animation; the examples do not use it. The grain is not drawn in SVG: it is a 160 by 160 PNG tile (`engine/grain.png`) laid over every plate by `engine/plate.css`; `python3 tools/make_grain.py out.png` writes the same file byte for byte.
 
-**A still picture of a scene** (for a card or a slide): `examples/preview.html` shows one scene at an exact size in `#box`, so a screenshot of `#box` is the picture. With Playwright installed, save this as `capture.cjs` in the repository folder and run `node capture.cjs` while the server from the README is running:
+**A still picture of a scene** (for a card or a slide): `examples/preview.html` shows one scene at an exact size in `#box`, so a screenshot of `#box` is the picture. With Playwright installed, save this as `capture.cjs` in the skill folder and run `node capture.cjs` while the server from the README is running:
 
 ```js
 const { chromium } = require('playwright');

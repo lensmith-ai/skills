@@ -56,7 +56,10 @@
     const layer = (n) => n && n.classList && n.classList.contains('pl');
     const px = (name, text) => {
       let m;
-      if ((m = /^circle\(([\d.-]+)px at ([\d.-]+)px ([\d.-]+)px\)$/.exec(text))) found.push([name + ' centre', 'x', +m[2]], [name + ' centre', 'y', +m[3]]);
+      if ((m = /^circle\(([\d.-]+)px at ([\d.-]+)px ([\d.-]+)px\)$/.exec(text))) {
+        found.push([name + ' centre', 'x', +m[2]], [name + ' centre', 'y', +m[3]]);
+        if (/frame 1 /.test(name) && +m[1] < Math.hypot(Math.max(+m[2], bw - m[2]), Math.max(+m[3], bh - m[3]))) found.push([name + ' stops before the farthest corner', 'bad', 0]);
+      }
       else if ((m = /^inset\(([\d.-]+)(px|%)? 0 ([\d.-]+)(px|%)? 0\)$/.exec(text))) {
         if ((m[2] === '%' && +m[1] % 100) || (m[4] === '%' && +m[3] % 100)) found.push([name + ' uses a share of the box', 'bad', 0]);
         if (m[2] === 'px') found.push([name + ' top', 'y', +m[1]]);
@@ -69,8 +72,16 @@
     host.remove();
     return { pw, ph, found };
   }
+  /* The parts this check must have seen: if a scene stops naming one, or names it in a form the reader above does not know, the check says so. */
+  const MUST_SEE = { strike: ['pl-gush', 'pl-fans'], doorstep: ['pl-trail'], onepath: ['pl-lit'], millwheel: ['pl-wheel', 'pl-pour'], twosigns: ['pl-rays'] };
   function entryPlaces() {
     let scenes = 0, points = 0;
+    for (const [id, parts] of Object.entries(MUST_SEE)) {
+      if (!S.enterFor(id)) return 'entry of ' + id + ' is gone';
+      const seen = entries(id, 390, 532, 390, 532).found;
+      const lost = parts.find((part) => !seen.some(([name, , v]) => name.includes(part) && Number.isFinite(v)));
+      if (lost) return 'entry of ' + id + ': no pivot or clip edge was read for ' + lost;
+    }
     for (const id of S.ids()) {
       if (!S.enterFor(id)) continue;
       scenes += 1;

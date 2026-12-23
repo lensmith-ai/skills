@@ -17,9 +17,9 @@ You need Git. Each skill lists anything else it needs in its own README.
 git clone https://github.com/lensmith-ai/skills
 ```
 
-Then either:
-- **Point your assistant at the file.** Ask: "Read `skills/code-drawn-scenes/SKILL.md` in the folder I cloned and follow it."
-- **Install it for Claude Code.** Copy the whole folder, not only the file:
+This makes a folder named `skills`. Then either:
+- **Point your assistant at the file.** Start your assistant inside that folder (`cd skills`) and ask: "Read `skills/code-drawn-scenes/SKILL.md` and follow it."
+- **Install it for Claude Code.** Stay in the folder where you ran `git clone`, and copy the whole skill, not only the file:
 
 ```sh
 mkdir -p ~/.claude/skills && cp -r skills/skills/code-drawn-scenes ~/.claude/skills/
@@ -28,4 +28,4 @@ mkdir -p ~/.claude/skills && cp -r skills/skills/code-drawn-scenes ~/.claude/ski
 ## Credit and licence
 MIT, see [LICENSE](LICENSE). A skill that includes anything made by someone else says so in its own `NOTICE.md`.
 
-Bugs, questions, contributions and security reports: open an issue on this repository.
+Bugs, questions and contributions: open an issue on this repository. Security problem: do not put the details in an issue. Use **Report a vulnerability** in the repository's Security tab; if that button is not there, open an issue that only asks how to reach me.
