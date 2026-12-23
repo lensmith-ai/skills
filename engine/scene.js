@@ -767,6 +767,12 @@
     box.dataset.w = String(Math.round(w));
     box.dataset.h = String(Math.round(h));
     box.__scene = sc;
+    // A point of the picture, in the pixels of the box it is shown in. The box can have another shape than the picture was built for; the picture
+    // is then scaled to cover it, and a layer turned or opened around an unscaled point would leave its place.
+    box.__at = ([x, y]) => {
+      const bw = box.clientWidth || w, bh = box.clientHeight || h, k = Math.max(bw / w, bh / h);
+      return [(bw - w * k) / 2 + x * k, (bh - h * k) / 2 + y * k];
+    };
     return box;
   }
 

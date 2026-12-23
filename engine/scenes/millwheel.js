@@ -286,11 +286,12 @@ return{layers:L,kind:'millwheel',hub:[cx,cy],pourAt:[X(.215),Y(-1.065)]};
 },
 enter(plate,d,ctx){
 const sc=plate.__scene||{};
-const hub=sc.hub||[ctx.w/2,ctx.h/2];
+const at=plate.__at||((p)=>p);
+const hub=at(sc.hub||[ctx.w/2,ctx.h/2]);
 const wl=ctx.lay('wheel');
 if(wl)wl.style.setProperty('transform-origin',`${Math.round(hub[0] * 10) / 10}px ${Math.round(hub[1] * 10) / 10}px`);
 const po=ctx.lay('pourl');
-if(po&&sc.pourAt)po.style.setProperty('transform-origin',`${Math.round(sc.pourAt[0])}px ${Math.round(sc.pourAt[1])}px`);
+if(po&&sc.pourAt){const pp=at(sc.pourAt);po.style.setProperty('transform-origin',`${Math.round(pp[0])}px ${Math.round(pp[1])}px`);}
 ctx.anim(wl,[{transform:'rotate(-540deg)'},{transform:'rotate(0deg)'}],{delay:d+60,duration:2000,easing:'cubic-bezier(.22,.7,.2,1)'});
 ctx.anim(plate.querySelector('.dash'),[{strokeDashoffset:1},{strokeDashoffset:0}],{delay:d+60,duration:2000,easing:'cubic-bezier(.3,.3,.4,1)'});
 ctx.anim(plate.querySelector('.loop'),[{opacity:0},{opacity:1}],{delay:d,duration:500,easing:'linear'});
@@ -596,7 +597,7 @@ plate.querySelectorAll('.lf').forEach((g)=>{
 const r=parseFloat(g.dataset.css.split(':')[1])||0;
 ctx.anim(g,[{opacity:0},{opacity:1}],{delay:d+700+r*(ctx.wide?4:8),duration:300,easing:'linear'});
 });
-const fp=(plate.__scene&&plate.__scene.fire)||[ctx.w/2,ctx.h/2];
+const fp=(plate.__at||((p)=>p))((plate.__scene&&plate.__scene.fire)||[ctx.w/2,ctx.h/2]);
 ctx.anim(ctx.lay('rays'),[{clipPath:`circle(0px at ${Math.round(fp[0])}px ${Math.round(fp[1])}px)`},{clipPath:`circle(1800px at ${Math.round(fp[0])}px ${Math.round(fp[1])}px)`}],{delay:d+800,duration:1300,easing:'cubic-bezier(.3,.2,.3,1)'});
 return d+2200;
 },
