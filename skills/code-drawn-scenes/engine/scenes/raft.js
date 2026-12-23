@@ -732,7 +732,8 @@
       let t = t0 + bars.length * 105 + 160;
       Array.from(plate.querySelectorAll('.litmark')).sort((a, b) => b.dataset.y1 - a.dataset.y1).forEach((mark) => {
         const ms = Number(mark.dataset.ms);
-        ctx.anim(mark.closest('.pl'), [{ clipPath: `inset(${mark.dataset.y1}% 0 0 0)` }, { clipPath: `inset(${mark.dataset.y0}% 0 0 0)` }], { delay: t, duration: ms, easing: 'linear' });
+        const top = (share) => (plate.__at || ((p) => p))([0, share / 100 * ctx.h])[1];
+        ctx.anim(mark.closest('.pl'), [{ clipPath: `inset(${top(mark.dataset.y1)}px 0 0 0)` }, { clipPath: `inset(${top(mark.dataset.y0)}px 0 0 0)` }], { delay: t, duration: ms, easing: 'linear' });
         t += ms;
       });
       plate.querySelectorAll('.path-sun circle').forEach((node, i) => ctx.anim(node,

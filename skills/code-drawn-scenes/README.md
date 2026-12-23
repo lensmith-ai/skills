@@ -11,7 +11,7 @@ You need Git, Python 3 and a web browser. The drawing engine has no other depend
 
 ```sh
 git clone https://github.com/lensmith-ai/skills && cd skills/skills/code-drawn-scenes
-python3 -m http.server 8000 --bind 127.0.0.1   # leave this running
+python3 -m http.server 8000 --bind 127.0.0.1   # leave this running; for your own computer only
 ```
 Open http://127.0.0.1:8000/examples/index.html for the gallery.
 

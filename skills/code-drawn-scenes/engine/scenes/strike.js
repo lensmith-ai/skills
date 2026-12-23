@@ -234,7 +234,8 @@
   }
   function strikeEnter(plate, d, ctx) {
     const sc = plate.__scene, A = ctx.anim, h = ctx.h, gy = sc.gy;
-    A(ctx.lay('gush'), [{ clipPath: `inset(${gy}px 0 ${h - gy}px 0)` }, { clipPath: `inset(0 0 ${h - gy}px 0)` }], { delay: d + 100, duration: 800, easing: 'cubic-bezier(.3,.7,.3,1)' });
+    const top = (plate.__at || ((p) => p))([0, gy])[1], low = (plate.clientHeight || h) - top;
+    A(ctx.lay('gush'), [{ clipPath: `inset(${top}px 0 ${low}px 0)` }, { clipPath: `inset(0 0 ${low}px 0)` }], { delay: d + 100, duration: 800, easing: 'cubic-bezier(.3,.7,.3,1)' });
     const [fx, fy] = (plate.__at || ((p) => p))([sc.gx, sc.apexY]), apex = `${fx}px ${fy}px`;
     A(ctx.lay('fans'), [{ opacity: 0, transform: 'scale(.15)', transformOrigin: apex }, { opacity: 1, transform: 'none', transformOrigin: apex }], { delay: d + 800, duration: 420 });
     A(ctx.lay('drops'), [{ opacity: 0, transform: 'translateY(-16px)' }, { opacity: 1, transform: 'none' }], { delay: d + 1000, duration: 420 });

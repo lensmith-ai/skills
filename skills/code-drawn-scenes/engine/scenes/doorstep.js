@@ -328,7 +328,7 @@
  S.register('doorstep', {
   build: doorstep,
   enter(plate, d, ctx) {
-   const g = plate.querySelector('.dts'), a = +g.dataset.a, b = +g.dataset.b, T = 1400;
+   const at = plate.__at || ((p) => p), g = plate.querySelector('.dts'), a = at([0, +g.dataset.a])[1], b = at([0, +g.dataset.b])[1], T = 1400;
    ctx.anim(ctx.lay('trail'), [{ clipPath: `inset(${b}px 0 0 0)` }, { clipPath: `inset(${a}px 0 0 0)` }], { delay: d, duration: T, easing: 'linear' });
    plate.querySelectorAll('.lw').forEach((el) => {
     ctx.anim(el, [{ opacity: 0 }, { opacity: 1 }], { delay: d + (+el.dataset.k) * T, duration: 240, easing: 'steps(3)' });
