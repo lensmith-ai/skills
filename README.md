@@ -10,10 +10,10 @@ A skill is a folder with a `SKILL.md` file your assistant reads, and the tools a
 
 <picture>
   <source media="(prefers-reduced-motion: reduce)" srcset="skills/code-drawn-scenes/docs/four-ways.png">
-  <img src="docs/code-drawn-scenes.gif" width="720" alt="A lighthouse at sunset drawn by code, built up layer by layer (sky, sun, sea, headland, beam, lighthouse), then turned from night to day, then recomposed for a phone screen.">
+  <img src="docs/forest.gif" width="720" alt="A sentence is typed: Draw me a pine forest at dawn with a small cabin. The forest appears. Then one setting changes at a time: more mist, the cabin moves left, the trees turn to autumn colors, and night falls.">
 </picture>
 
-The animation is the engine's own shapes for [headland.js](skills/code-drawn-scenes/examples/scenes/headland.js), without the paper grain the browser adds.
+You write a sentence and get a picture made of code. Then a small edit changes one part and leaves the rest alone. This is the scene: [forest.js](docs/forest.js). Its first drawing took several rounds. The edits are small because the scene has a setting for each of them. The movement between the settings was made for this clip.
 
 ## See the examples first
 You need Git, Python 3 and a web browser. Nothing is installed.
