@@ -19,10 +19,27 @@
   const DAY_SUN = ['#f1b958', '#f5ab35', '#f9a626', '#ffa010']; // outer disc to core
   const DAY_CLOUD = ['#fbf4e2', '#f8efda', '#f0bd62', '#e8cf9c']; // near lens, far lens, near underside, far underside
   const DAY_NATIVE = new Set([DAY_PAPER, ...DAY_SKY, ...DAY_RING, ...DAY_SUN, ...DAY_CLOUD, INK]);
-  const C = {
-    get ground() { return isDay() ? DAY_PAPER : '#0b0e13'; }, n1: '#0e131b', n2: '#131a25', n3: '#1a2331',
-    a1: '#ffb020', a2: '#e0901a', a3: '#a8650f', a4: '#5c3a12', a5: '#2a1c0c',
+  /* ---------- your own colours (a palette) ----------
+     A scene, a page or one plate() call may give named colours for night and day (see checkPalette). While a plate is built, ACTIVE holds the
+     palette in use and the set of colours the day map must leave alone; plate() sets it and puts the old value back, so nothing leaks from
+     one scene to the next. With no palette every function below returns what it always did. */
+  let ACTIVE = null;
+  const pal = () => (ACTIVE && ACTIVE.p ? ACTIVE.p[isDay() ? 'day' : 'night'] : null);
+  const hexRgb = (h) => { const t = h.length === 4 ? '#' + h[1] + h[1] + h[2] + h[2] + h[3] + h[3] : h; return [1, 3, 5].map((i) => parseInt(t.slice(i, i + 2), 16)); };
+  const rgbHex = (a) => '#' + a.map((v) => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, '0')).join('');
+  /* the colour t of the way from a to b (hex in, hex out); the result is one the day map leaves alone */
+  const mix = (a, b, t) => {
+    const x = hexRgb(a), y = hexRgb(b), c = rgbHex(x.map((v, i) => v + (y[i] - v) * t));
+    if (ACTIVE) ACTIVE.native.add(c);
+    return c;
   };
+  const C = {
+    get ground() { const p = pal(); return p ? p.ground : isDay() ? DAY_PAPER : '#0b0e13'; },
+    get n1() { const p = pal(); return p ? p.n1 : '#0e131b'; }, get n2() { const p = pal(); return p ? p.n2 : '#131a25'; }, get n3() { const p = pal(); return p ? p.n3 : '#1a2331'; },
+    get a1() { const p = pal(); return p ? p.a1 : '#ffb020'; }, get a2() { const p = pal(); return p ? p.a2 : '#e0901a'; }, get a3() { const p = pal(); return p ? p.a3 : '#a8650f'; },
+    get a4() { const p = pal(); return p ? p.a4 : '#5c3a12'; }, get a5() { const p = pal(); return p ? p.a5 : '#2a1c0c'; },
+  };
+  const LINE = () => { const p = pal(); return p ? p.line : '#fff'; };
   let uid = 0;
   const F = (n) => Math.round(n * 10) / 10;
   function rnd(seed) {
@@ -51,8 +68,10 @@
   function skyBands(w, hy, weights) {
     const tot = weights.reduce((a, b) => a + b, 0);
     let y = 0, s = '';
-    (isDay() ? DAY_SKY : NIGHT).forEach((c, i) => {
+    const p = pal();
+    (p ? p.bands : isDay() ? DAY_SKY : NIGHT).forEach((c, i) => {
       const hh = hy * weights[i] / tot;
+      if (i >= 5 && ACTIVE && ACTIVE.lights) ACTIVE.lights.push({ top: y, bottom: y + hh, colour: c });   // the low sky, for the same check as the sun
       s += rect(0, y, w, hh + 1, c);
       y += hh;
     });
@@ -60,33 +79,70 @@
   }
   const NIGHT_RING = ['#14100b', '#19130a', '#1f160b', '#281b0c', '#33230d', '#432d10'];
   const RING_K = [3.3, 2.75, 2.3, 1.9, 1.55, 1.25];
+  const GLOW_A = [.05, .06, .07, .09, .11, .14];
   function glow(cx, cy, r, squash, from) {
     let s = '';
+    const p = pal();
+    /* with a palette the rings are thin washes of the light colour, so each step blends with whatever sky is behind it and the outer edge is soft */
+    if (p) { for (let i = from || 0; i < GLOW_A.length; i += 1) s += ell(cx, cy, r * RING_K[i], r * RING_K[i] * squash, p.light, `opacity="${GLOW_A[i]}"`); return s; }
     const RING = isDay() ? DAY_RING : NIGHT_RING;
     for (let i = from || 0; i < RING.length; i += 1) s += ell(cx, cy, r * RING_K[i], r * RING_K[i] * squash, RING[i]);
     return s;
   }
   function sunDiscs(cx, cy, r, u, rings) {
-    const D = isDay() ? DAY_SUN : [C.a4, C.a3, C.a2, C.a1];
+    const p = pal();
+    const D = p ? p.discs : isDay() ? DAY_SUN : [C.a4, C.a3, C.a2, C.a1];
+    lightAt(cx, cy, r, D[1], 'sun');
     let s = circ(cx, cy, r, D[0]) + circ(cx, cy, r * .78, D[1]) + circ(cx, cy, r * .62, D[2]) + circ(cx, cy, r * .46, D[3]);
     if (rings !== false) {
-      s += `<circle cx="${F(cx)}" cy="${F(cy)}" r="${F(r * 1.13)}" fill="none" stroke="${C.a2}" stroke-opacity=".55" stroke-width="${F(.9 * u)}"/>`;
-      s += `<circle cx="${F(cx)}" cy="${F(cy)}" r="${F(r * 1.3)}" fill="none" stroke="#fff" stroke-opacity=".16" stroke-width="${F(.8 * u)}" stroke-dasharray="${F(2 * u)} ${F(5 * u)}"/>`;
+      s += `<circle cx="${F(cx)}" cy="${F(cy)}" r="${F(r * 1.13)}" fill="none" stroke="${p ? p.halo : C.a2}" stroke-opacity=".55" stroke-width="${F(.9 * u)}"/>`;
+      s += `<circle cx="${F(cx)}" cy="${F(cy)}" r="${F(r * 1.3)}" fill="none" stroke="${LINE()}" stroke-opacity=".16" stroke-width="${F(.8 * u)}" stroke-dasharray="${F(2 * u)} ${F(5 * u)}"/>`;
     }
     return s;
+  }
+  /* where the sun or moon is, for the check that nothing thin and pale stands in front of it (tools/check-scene.js). It draws nothing. */
+  const lightAt = (x, y, r, colour, kind) => { if (ACTIVE && ACTIVE.lights) ACTIVE.lights.push({ x, y, r, colour, kind }); };
+  /* a moon, for a night that is night: a pale disc with a small halo and three flat marks. No rings, unlike sunDiscs. */
+  function moon(cx, cy, r) {
+    const p = pal(), face = p ? p.light : isDay() ? DAY_PAPER : '#c9d2df', mark = p ? mix(p.light, p.sky, .16) : isDay() ? DAY_CLOUD[3] : '#b4bfcf';
+    lightAt(cx, cy, r, face);
+    return circ(cx, cy, r * 1.9, face, 'opacity=".06"') + circ(cx, cy, r * 1.4, face, 'opacity=".1"') + circ(cx, cy, r, face)
+      + circ(cx - r * .32, cy - r * .2, r * .24, mark) + circ(cx + r * .3, cy + r * .12, r * .16, mark) + circ(cx - r * .05, cy + r * .46, r * .12, mark);
+  }
+  /* a heap cloud: x, y is the left end of its flat base. A low rounded bar carries two or three wide domes that overlap far, the biggest off
+     centre, so no notch is deep; the lower half of the bar is a second tone. The seed picks the side of the big dome, the sizes and whether there
+     is a small third one. By day it is near the light colour; at night it is only a little paler than the sky, never white. */
+  function cloud(x, y, width, seed) {
+    const R = rnd(seed), p = pal(), day = isDay();
+    const body = p ? (day ? mix(p.light, p.horizon, .15) : mix(p.sky, p.horizon, .55)) : day ? DAY_CLOUD[0] : '#1a2331';
+    const under = p ? mix(body, p.sky, day ? .2 : .3) : day ? DAY_CLOUD[1] : '#161e2b';
+    R();   // the first number is much alike for small seeds
+    const flip = R() < .5, b = width * (.06 + R() * .02), base = y - b;
+    const vary = (v, by) => v * (1 - by + R() * 2 * by);
+    // a dome as [centre, half width, height] in shares of the width, measured for the big dome left of the middle
+    const two = R() < .3, big = [0, vary(two ? .31 : .26, .1), vary(.2, .22)], side = [0, vary(two ? .24 : .21, .12), vary(.12, .25)], tail = [0, vary(.16, .15), vary(.095, .25)];
+    big[0] = two ? big[1] + .03 + R() * .08 : .38 + R() * .11; side[0] = .97 - side[1]; tail[0] = .03 + tail[1];
+    const domes = two ? [big, side] : [tail, big, side];
+    let s = '';
+    domes.forEach(([c, rx, ry]) => {
+      const cx = x + width * (flip ? 1 - c : c);
+      s += fillP(`M${F(cx - width * rx)} ${F(base)}A${F(width * rx)} ${F(width * ry)} 0 0 1 ${F(cx + width * rx)} ${F(base)}Z`, body);
+    });
+    s += fillP(`M${F(x + b)} ${F(y)}A${F(b)} ${F(b)} 0 0 1 ${F(x + b)} ${F(y - 2 * b)}H${F(x + width - b)}A${F(b)} ${F(b)} 0 0 1 ${F(x + width - b)} ${F(y)}Z`, body);
+    return s + fillP(`M${F(x)} ${F(base)}H${F(x + width)}A${F(b)} ${F(b)} 0 0 1 ${F(x + width - b)} ${F(y)}H${F(x + b)}A${F(b)} ${F(b)} 0 0 1 ${F(x)} ${F(base)}Z`, under);
   }
   /* long flat clouds lit from below by the sun */
   function streaks(R, w, hy, sx, sr, u, n, spread) {
     let s = '';
-    const day = isDay();
+    const day = isDay(), p = pal();
     for (let i = 0; i < n; i += 1) {
       const y = hy - sr * (.12 + R() * 1.25);
       const len = (46 + R() * 120) * u;
       const x = sx + (R() - .35) * spread - len / 2;
       const hh = (2 + R() * 3) * u;
       const near = Math.abs(x + len / 2 - sx) < sr * 2.2;
-      s += rect(x, y, len, hh, day ? DAY_CLOUD[near ? 0 : 1] : near ? C.a4 : C.a5, `rx="${F(hh / 2)}" opacity="${F(.55 + R() * .4)}"`);
-      s += rect(x + len * .12, y + hh * .8, len * .6, Math.max(.7, hh * .3), day ? DAY_CLOUD[near ? 2 : 3] : near ? C.a3 : C.a4, `rx=".5" opacity=".55"`);
+      s += rect(x, y, len, hh, p ? p.clouds[near ? 0 : 1] : day ? DAY_CLOUD[near ? 0 : 1] : near ? C.a4 : C.a5, `rx="${F(hh / 2)}" opacity="${F(.55 + R() * .4)}"`);
+      s += rect(x + len * .12, y + hh * .8, len * .6, Math.max(.7, hh * .3), p ? p.clouds[near ? 2 : 3] : day ? DAY_CLOUD[near ? 2 : 3] : near ? C.a3 : C.a4, `rx=".5" opacity=".55"`);
     }
     return s;
   }
@@ -95,12 +151,12 @@
     for (let i = 0; i < n; i += 1) {
       const x = R() * w, y = R() * hy * .78;
       if (avoid && Math.hypot(x - avoid.x, y - avoid.y) < avoid.r) continue;
-      if (R() < .42) { dots += circ(x, y, (.6 + R() * .6) * u, '#fff', `opacity="${F(.45 + R() * .4)}"`); continue; }
+      if (R() < .42) { dots += circ(x, y, (.6 + R() * .6) * u, LINE(), `opacity="${F(.45 + R() * .4)}"`); continue; }
       const s = (1.4 + R() * 2.3) * u;
       d += `M${F(x - s)} ${F(y)}H${F(x + s)}M${F(x)} ${F(y - s)}V${F(y + s)}`;
     }
     if (isDay()) return ''; // no stars by day; the loop above still ran, so the random numbers every later layer draws are the same in both paints
-    return strokeP(d, '#fff', .7 * Math.max(.8, u), 'stroke-opacity=".62"') + dots;
+    return strokeP(d, LINE(), .7 * Math.max(.8, u), 'stroke-opacity=".62"') + dots;
   }
   function birds(list, u, stroke) {
     let d = '';
@@ -108,6 +164,7 @@
       const s = (5 + (k || 0) * 3) * u;
       d += `M${F(x - s)} ${F(y - s * .5)}Q${F(x - s * .45)} ${F(y - s * .85)} ${F(x)} ${F(y)}Q${F(x + s * .45)} ${F(y - s * .85)} ${F(x + s)} ${F(y - s * .5)}`;
     });
+    if (!stroke && pal()) return strokeP(d, LINE(), .9 * Math.max(.8, u), 'stroke-linecap="round" stroke-opacity=".7"');
     return strokeP(d, stroke || 'rgba(255,255,255,.7)', .9 * Math.max(.8, u), 'stroke-linecap="round"');
   }
 
@@ -154,12 +211,13 @@
       if (isWarm) { if (!wRun.length) wRun.push([x0, y0]); wRun.push([x1, y1]); } else if (wRun.length) { warm += pts(wRun); wRun = []; }
     }
     flush();
-    return strokeP(pale, '#fff', Math.max(.8, u), 'stroke-opacity=".22"') + (warm ? strokeP(warm, C.a2, 1.2 * Math.max(.8, u), 'stroke-opacity=".75"') : '');
+    const pc = pal();
+    return strokeP(pale, LINE(), Math.max(.8, u), 'stroke-opacity=".22"') + (warm ? strokeP(warm, pc ? pc.light : C.a2, 1.2 * Math.max(.8, u), 'stroke-opacity=".75"') : '');
   }
   /* hairline strata under a ridge, parallel to it */
   function strata(p, offsets, u, op) {
     let s = '';
-    offsets.forEach((o) => { s += strokeP(pts(p.map(([x, y]) => [x, y + o * u])), '#fff', .7, `stroke-opacity="${op || .07}"`); });
+    offsets.forEach((o) => { s += strokeP(pts(p.map(([x, y]) => [x, y + o * u])), LINE(), .7, `stroke-opacity="${op || .07}"`); });
     return s;
   }
   function pylon(x, yb, H, stroke, op) {
@@ -175,16 +233,16 @@
       }
     });
     d += `M${F(x - H * .26)} ${F(yb - H * .8)}H${F(x + H * .26)}M${F(x - H * .17)} ${F(yb - H * .62)}H${F(x + H * .17)}`;
-    return strokeP(d, stroke || '#fff', Math.max(.6, H * .012 + .4), `stroke-opacity="${op || .6}"`);
+    return strokeP(d, stroke || LINE(), Math.max(.6, H * .012 + .4), `stroke-opacity="${op || .6}"`);
   }
   function wire(x1, y1, x2, y2, sag, stroke, op) {
-    return strokeP(`M${F(x1)} ${F(y1)}Q${F((x1 + x2) / 2)} ${F((y1 + y2) / 2 + sag)} ${F(x2)} ${F(y2)}`, stroke || '#fff', .7, `stroke-opacity="${op || .4}"`);
+    return strokeP(`M${F(x1)} ${F(y1)}Q${F((x1 + x2) / 2)} ${F((y1 + y2) / 2 + sag)} ${F(x2)} ${F(y2)}`, stroke || LINE(), .7, `stroke-opacity="${op || .4}"`);
   }
 
   /* ---------- figures: pill body, dot head, legs; long thin shadow ---------- */
   function figDark(x, y, H) {
     const r = H * .085, sw = Math.max(.45, H * .022);
-    const st = `stroke="#fff" stroke-opacity=".34" stroke-width="${F(sw * 100) / 100}"`;
+    const st = `stroke="${LINE()}" stroke-opacity=".34" stroke-width="${F(sw * 100) / 100}"`;
     if (H < 9) {
       return rect(x - H * .15, y - H * .82, H * .3, H * .82, C.n3, `rx="${F(H * .14)}" ${st}`) + circ(x, y - H + r, r, C.n3, st);
     }
@@ -210,7 +268,8 @@
     const l = Math.hypot(dx, dy) || 1, ux = dx / l, uy = dy / l;
     const len = H * k, wd = Math.max(.7, H * .15);
     const px = -uy * wd, py = ux * wd;
-    return fillP(`M${F(x + px)} ${F(y + py)}L${F(x + ux * len)} ${F(y + uy * len)}L${F(x - px)} ${F(y - py)}Z`, color || '#05070a', `opacity="${op || .55}"`);
+    const p = pal();
+    return fillP(`M${F(x + px)} ${F(y + py)}L${F(x + ux * len)} ${F(y + uy * len)}L${F(x - px)} ${F(y - py)}Z`, color || (p ? p.ink : '#05070a'), `opacity="${op || .55}"`);
   }
 
   /* ---------- PLATE 1: reach (low eye level, huge sun at the left edge, a crowd on a plain) ---------- */
@@ -651,13 +710,136 @@
     }
     return plate;
   };
-  /* a scene file adds its plates here: Scenes.register(id, { build(w, h), enter(plate, delay, ctx) }) */
+
+  /* ---------- palettes: check what a person gives, fill in what they leave out ----------
+     A palette is a plain object: { night: { sky, ground, accent, ... }, day: { ... } }. Colours are '#rgb' or '#rrggbb'. Only sky, ground and
+     accent are needed; the rest is worked out (and listed in the notes). Give one theme and the other is worked out from it. */
+  const ROLES = {
+    sky: 'the top of the sky', horizon: 'the sky at the horizon', light: 'the sun or moon and the light around it', far: 'the far hills',
+    near: 'the near hills and land', ground: 'the lowest, darkest land', accent: 'the one thing that stands out (a boat, a figure, a lit window)',
+    ink: 'shadows and dark shapes', line: 'thin lines, stars and birds',
+  };
+  const NEEDED = ['sky', 'ground', 'accent'];
+  const lum = (c) => { const v = hexRgb(c).map((x) => { x /= 255; return x <= .03928 ? x / 12.92 : Math.pow((x + .055) / 1.055, 2.4); }); return .2126 * v[0] + .7152 * v[1] + .0722 * v[2]; };
+  const ratio = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + .05) / (Math.min(x, y) + .05); };
+  const mixHex = (a, b, t) => { const x = hexRgb(a), y = hexRgb(b); return rgbHex(x.map((v, i) => v + (y[i] - v) * t)); };
+  function normHex(v, where) {
+    if (typeof v !== 'string' || !/^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(v)) throw new Error('palette ' + where + ': "' + String(v) + '" is not a colour. Write it as #rgb or #rrggbb, for example "#d6352f".');
+    return rgbHex(hexRgb(v));
+  }
+  /* the colours of one theme: what was given, plus every role that was left out, plus the ramps the kit parts draw from */
+  function fillTheme(g, day) {
+    const out = {}, made = [];
+    const take = (k, f) => { if (g[k]) out[k] = g[k]; else { out[k] = f(); made.push(k); } };
+    out.sky = g.sky; out.ground = g.ground; out.accent = g.accent;
+    take('light', () => mixHex(g.sky, '#ffffff', day ? .85 : .8));
+    const moonlit = !day && Math.max(...hexRgb(out.light)) - Math.min(...hexRgb(out.light)) < 60;   // near-white light: the night stays deep down to the land
+    take('horizon', () => mixHex(g.sky, out.light, moonlit ? .25 : .55));
+    take('far', () => mixHex(g.ground, out.horizon, .5));
+    take('near', () => mixHex(g.ground, out.horizon, .15));
+    take('ink', () => mixHex(g.ground, '#000000', .45));
+    take('line', () => (day ? mixHex(g.ground, '#000000', .35) : mixHex(out.horizon, '#ffffff', .75)));
+    const m = (t) => mixHex(out.horizon, out.light, t), d = (t) => mixHex(out.light, out.horizon, t);
+    out.bands = [0, 1, 2, 3, 4, 5, 6].map((i) => mixHex(out.sky, out.horizon, i / 6));
+    out.rings = [.04, .09, .15, .23, .33, .45].map(m);
+    out.discs = [.6, .4, .2, 0].map(d);
+    out.halo = d(.35);
+    out.clouds = [m(.45), m(.22), m(.7), m(.4)];
+    out.mid = mixHex(out.near, out.far, .5);
+    out.n1 = out.near; out.n2 = out.mid; out.n3 = out.far;
+    [.15, .45, .72, .88].forEach((t, i) => { out['a' + (i + 2)] = mixHex(out.accent, out.ground, t); });
+    out.a1 = out.accent;
+    out.derived = made;
+    return out;
+  }
+  /* the other theme from this one, when a person gives only one: light colours go paler by day and darker by night */
+  function otherTheme(g, toDay) {
+    const k = toDay ? { sky: .55, horizon: .6, light: .3, far: .4, near: .3, ground: .35 } : { sky: .5, horizon: .55, light: .1, far: .45, near: .35, ground: .5 };
+    const o = {};
+    Object.keys(g).forEach((r) => { o[r] = k[r] === undefined ? g[r] : mixHex(g[r], toDay ? '#ffffff' : '#000000', k[r]); });
+    return o;
+  }
+  function checkPalette(spec) {
+    const bad = (m) => { throw new Error('palette: ' + m); };
+    if (!spec || typeof spec !== 'object' || Array.isArray(spec)) bad('give an object like { night: { sky: "#14284f", ground: "#0d1b35", accent: "#d6352f" }, day: { ... } }');
+    Object.keys(spec).forEach((t) => { if (t !== 'night' && t !== 'day') bad('"' + t + '" is not a theme. Use night and day.'); });
+    if (!spec.night && !spec.day) bad('give a night set, a day set, or both.');
+    const given = {};
+    ['night', 'day'].forEach((t) => {
+      if (!spec[t]) return;
+      if (typeof spec[t] !== 'object' || Array.isArray(spec[t])) bad(t + ' must be an object of named colours.');
+      given[t] = {};
+      Object.keys(spec[t]).forEach((r) => {
+        if (!Object.prototype.hasOwnProperty.call(ROLES, r)) {
+          const near = Object.keys(ROLES).find((k) => k === r.toLowerCase() || k.startsWith(r.toLowerCase()) || r.toLowerCase().startsWith(k));
+          bad(t + ': "' + r + '" is not a colour name' + (near ? ' (did you mean "' + near + '"?)' : '') + '. The names are: ' + Object.keys(ROLES).join(', ') + '.');
+        }
+        given[t][r] = normHex(spec[t][r], t + '.' + r);
+      });
+      const miss = NEEDED.filter((r) => !given[t][r]);
+      if (miss.length) bad(t + ' needs ' + miss.join(', ') + ' as well. At least ' + NEEDED.join(', ') + ' must be given.');
+    });
+    const notes = [];
+    const night = given.night || otherTheme(given.day, false), day = given.day || otherTheme(given.night, true);
+    if (!given.day) notes.push('day: worked out from your night colours (paler). Give a day set to choose them.');
+    if (!given.night) notes.push('night: worked out from your day colours (darker). Give a night set to choose them.');
+    const out = { night: fillTheme(night, false), day: fillTheme(day, true) };
+    ['night', 'day'].forEach((t) => {
+      const o = out[t], g = t === 'night' ? night : day;
+      const made = o.derived.filter((r) => !g[r]);
+      if (made.length) notes.push(t + ': worked out ' + made.join(', ') + ' from the colours given.');
+      if (ratio(o.accent, o.near) < 1.8) notes.push(t + ': accent is close to the near land in lightness; the subject may not stand out.');
+      if (ratio(o.ground, o.horizon) < 1.3) notes.push(t + ': the ground is close to the horizon sky in lightness; the land may melt into the sky.');
+      if (ratio(o.light, o.horizon) < 1.15) notes.push(t + ': the light is close to the horizon sky; the sun or moon will barely show.');
+    });
+    out.notes = notes;
+    ['night', 'day'].forEach((t) => { delete out[t].derived; Object.freeze(out[t]); });
+    return Object.freeze(out);
+  }
+  /* what K.pal gives when no palette is set: the built-in look, so a scene written with K.pal works without one */
+  const BUILTIN = {
+    night: { sky: NIGHT[0], horizon: NIGHT[6], light: '#ffb020', far: '#1a2331', near: '#0e131b', mid: '#131a25', ground: '#0b0e13', accent: '#ffb020', ink: '#05070a', line: '#ffffff' },
+    day: { sky: DAY_SKY[0], horizon: DAY_SKY[6], light: DAY_SUN[3], far: '#c4ad8b', near: '#a88c6c', mid: '#b79f7f', ground: DAY_PAPER, accent: '#ffb020', ink: INK, line: INK },
+  };
+  const OWN = Object.create(null), PAGE = { p: null };
+  const cur = () => pal() || BUILTIN[isDay() ? 'day' : 'night'];
+  /* water from the horizon hy down to h: flat bands that grow toward the viewer, and the light's reflection as stacked bars under x = lx.
+     o: bands (13), reach (width of the top bar), bars (9). Colours come from the palette (far, near, ground, light, line). */
+  function sea(w, hy, h, lx, u, R, o) {
+    o = o || {};
+    const P = cur(), n = o.bands || 13, nb = o.bars || 9, reach = o.reach || w * .2;
+    /* one slow step from the far water to the near water; every other band a little lighter, so it ripples without striping */
+    const top = mix(P.horizon, P.far, .6), low = mix(P.near, P.ground, .35);
+    let s = rect(0, hy, w, h - hy, low);
+    for (let i = 0; i < n; i += 1) {
+      const y0 = hy + (h - hy) * Math.pow(i / n, 1.5), y1 = hy + (h - hy) * Math.pow((i + 1) / n, 1.5);
+      const deep = mix(top, low, i / Math.max(1, n - 1));
+      s += rect(0, y0, w, y1 - y0 + .5, i % 2 ? mix(deep, P.horizon, .14) : deep);
+    }
+    for (let i = 0; i < nb; i += 1) {
+      const y = hy + 3 * u + (h - hy) * Math.pow(i / nb, 1.45), len = reach * (1 - i * .07);
+      s += rect(lx - len / 2 + (R() - .5) * 8 * u, y, len, (1.4 + i * .35) * u, i % 2 ? P.line : P.light, `opacity="${F(.7 - i * .05)}"`);
+    }
+    return s;
+  }
+  /* diagonal hairlines over a flat rectangle of land, so a big dark mass has the look's own texture instead of nothing. gap is in pixels. */
+  function hatch(x, y, w, h, gap, color, op) {
+    let d = '';
+    for (let t = gap; t < w + h; t += gap) {
+      const sx = t <= h ? x : x + t - h, sy = t <= h ? y + h - t : y + h, run = Math.min(sy - y, x + w - sx);
+      d += `M${F(sx)} ${F(sy)}L${F(sx + run)} ${F(sy - run)}`;
+    }
+    return strokeP(d, color || LINE(), .7, `stroke-opacity="${op || .12}"`);
+  }
+  const palFor = (figure, opts) => (opts && opts.palette ? checkPalette(opts.palette) : OWN[figure] || PAGE.p);
+  /* a scene file adds its plates here: Scenes.register(id, { build(w, h), enter(plate, delay, ctx), palette }) */
   const ENTER = {};
   function register(id, def) {
-    if (!/^[a-z][a-z0-9-]*$/.test(id)) throw new Error('bad scene id ' + id);
+    if (!/^[a-z][a-z0-9-]*$/.test(id) || id === 'constructor') throw new Error('bad or reserved scene id ' + id);
     if (Object.prototype.hasOwnProperty.call(SCENES, id)) throw new Error('scene id already registered: ' + id);
     SCENES[id] = def.build;
     if (def.enter) ENTER[id] = def.enter;
+    if (def.palette) { try { OWN[id] = checkPalette(def.palette); } catch (e) { delete SCENES[id]; throw new Error(id + ': ' + e.message); } }
   }
 
   function parse(str) {
@@ -670,7 +852,6 @@
     return node;
   }
   /* ---------- day paint: colour map applied to a parsed picture (only when isDay()) ---------- */
-  const hexRgb = (h) => { const t = h.length === 4 ? '#' + h[1] + h[1] + h[2] + h[2] + h[3] + h[3] : h; return [1, 3, 5].map((i) => parseInt(t.slice(i, i + 2), 16)); };
   function toHsl(r, g, b) {
     r /= 255; g /= 255; b /= 255;
     const mx = Math.max(r, g, b), mn = Math.min(r, g, b), l = (mx + mn) / 2, d = mx - mn;
@@ -702,7 +883,7 @@
     let rgb;
     const m = /^rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)/.exec(v);
     if (m) rgb = [+m[1], +m[2], +m[3]];
-    else if (/^#[0-9a-f]{3}$|^#[0-9a-f]{6}$/i.test(v)) { const key = v.toLowerCase(); if (DAY_NATIVE.has(key)) return null; if (DAY_EXACT[key]) return { c: DAY_EXACT[key] }; rgb = hexRgb(v); }
+    else if (/^#[0-9a-f]{3}$|^#[0-9a-f]{6}$/i.test(v)) { const key = v.toLowerCase(); if (DAY_NATIVE.has(key) || (ACTIVE && ACTIVE.native.has(key))) return null; if (DAY_EXACT[key]) return { c: DAY_EXACT[key] }; rgb = hexRgb(v); }
     else return null;
     const [h, sat, l] = toHsl(...rgb);
     const warm = h >= 8 && h <= 58 && sat >= .2;
@@ -748,7 +929,20 @@
   const paintNode = (node, figure, layer) => (isDay() ? dayify(node, DAY_TUNE[figure], layer) : node);
 
   /* a plate is a stack of HTML layers, each holding one SVG, so any layer can be wiped, lifted or slid */
-  function plate(figure, w, h) {
+  function plate(figure, w, h, opts) {
+    const before = ACTIVE, p = palFor(figure, opts);
+    ACTIVE = activeFor(p);
+    try { return plateIn(figure, w, h); } finally { ACTIVE = before; }
+  }
+  const activeFor = (p) => ({ p, lights: [], native: new Set((p ? Object.values(p.day) : Object.values(BUILTIN.day)).flat()) });
+  /* what a scene returns, without making any element: the layers as SVG text, its boxes, and where its sun or moon is. It works in plain Node. */
+  function layers(figure, w, h, opts) {
+    if (!SCENES[figure]) throw new Error('no scene named ' + figure);
+    const before = ACTIVE;
+    ACTIVE = activeFor(palFor(figure, opts));
+    try { const sc = SCENES[figure](w, h); return { layers: sc.layers, boxes: sc.boxes, lights: ACTIVE.lights }; } finally { ACTIVE = before; }
+  }
+  function plateIn(figure, w, h) {
     // A page may pass its short art height at every width. When the plate is as wide as the window (760 px or more), it fills the
     // window, so its height becomes at least the window's height; matching that viewBox avoids a slice through both ends of the painting.
     if (w >= 760 && w === root.innerWidth) h = Math.max(h, root.innerHeight);
@@ -947,7 +1141,7 @@
   }
 
   /* what the scene files may use. Nothing here is read once and kept: isDay() and the day getters look at the page every time. */
-  const kit = { C, NS, F, rnd, unit, rect, circ, ell, fillP, strokeP, pts, lerp, NIGHT, isDay, INK, DAY_PAPER, get sun() { return isDay() ? DAY_SUN : null; }, dayNative: (c) => { DAY_NATIVE.add(c.toLowerCase()); return c; }, skyBands, glow, sunDiscs, streaks, stars, birds, ridge, fillRidge, rims, strata, pylon, wire, figDark, figLit, shadow, roadModel };
+  const kit = { mix, get pal() { return cur(); }, sea, hatch, moon, cloud, C, NS, F, rnd, unit, rect, circ, ell, fillP, strokeP, pts, lerp, NIGHT, isDay, INK, DAY_PAPER, get sun() { return isDay() ? DAY_SUN : null; }, dayNative: (c) => { DAY_NATIVE.add(c.toLowerCase()); return c; }, skyBands, glow, sunDiscs, streaks, stars, birds, ridge, fillRidge, rims, strata, pylon, wire, figDark, figLit, shadow, roadModel };
   Object.assign(kit, { farBanks, quietBank });
-  root.Scenes = { isDay, dayColor, plate, bandEl, pictureSvg, lineworkSvg, proofSvg, gridSvg, mosaicProofSvg, PIC, TILE, parse, unit, C, kit, register, enterFor: (id) => ENTER[id] || null, ids: () => Object.keys(SCENES) };
+  root.Scenes = { layers, checkPalette, usePalette: (spec) => { PAGE.p = spec ? checkPalette(spec) : null; return PAGE.p; }, paletteNotes: (id) => (OWN[id] || PAGE.p || { notes: [] }).notes, isDay, dayColor, plate, bandEl, pictureSvg, lineworkSvg, proofSvg, gridSvg, mosaicProofSvg, PIC, TILE, parse, unit, C, kit, register, enterFor: (id) => ENTER[id] || null, ids: () => Object.keys(SCENES) };
 })(window);

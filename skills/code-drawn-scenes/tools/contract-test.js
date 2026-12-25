@@ -6,6 +6,8 @@
    5. No scene throws.
    6. A scene's entry animation keeps its place when the picture is shown in a box of another shape: every pivot and every clip edge it gives a
       layer in pixels lands on the same point of the picture as when the box has the picture's own size.
+   7. A scene that returns boxes: { subject: [x, y, w, h], avoid: [[x, y, w, h], ...] } (picture pixels) keeps the subject clear of every avoid box
+      (2 px apart) at 390x532, 1280x800, 390x520 and 960x540. A scene that returns none is not checked.
    The pictures compared are: every registered scene at a phone width and a wide width, the five small crops (bands) at three
    steps and both widths and the one square picture. The result is one line, PASS with the counts or FAIL with the first difference.
    To test a scene file of your own, add a script tag for it in contract-test.html, above contract-test.js. */
@@ -102,11 +104,43 @@
     }
     return { scenes, points };
   }
+  /* a doubled attribute or a bad character makes the browser draw an error page in place of a layer; comparing text does not catch that */
+  function broken() {
+    for (const id of S.ids()) for (const [w, h] of [[390, 532], [960, 540]]) {
+      const bad = S.plate(id, w, h).querySelector('parsererror');
+      if (bad) return id + ' at ' + w + 'x' + h + ': a layer is not valid SVG: ' + bad.textContent.replace(/\s+/g, ' ').slice(0, 160);
+    }
+    return null;
+  }
+  function boxChecks() {
+    let scenes = 0;
+    for (const id of S.ids()) {
+      let had = false;
+      for (const [w, h] of [[390, 532], [1280, 800], [390, 520], [960, 540]]) {
+        const b = S.plate(id, w, h).__scene.boxes;
+        if (!b) continue;
+        had = true;
+        if (!Array.isArray(b.subject) || b.subject.length !== 4 || !b.subject.every(Number.isFinite)) return id + ': boxes.subject must be [x, y, w, h]';
+        for (const a of b.avoid || []) {
+          if (!Array.isArray(a) || a.length !== 4 || !a.every(Number.isFinite)) return id + ': every boxes.avoid entry must be [x, y, w, h]';
+          const [sx, sy, sw, sh] = b.subject, [ax, ay, aw, ah] = a, m = 2;
+          if (sx < ax + aw + m && ax < sx + sw + m && sy < ay + ah + m && ay < sy + sh + m) return id + ' at ' + w + 'x' + h + ': the subject [' + b.subject.map(Math.round) + '] overlaps an avoid box [' + a.map(Math.round) + ']';
+        }
+      }
+      if (had) scenes += 1;
+    }
+    return scenes;
+  }
   let line;
   try {
     line = run();
+    const placed = boxChecks();
+    if (typeof placed === 'string') line = 'FAIL ' + placed;
+    else if (placed && /^PASS/.test(line)) line += '; ' + placed + ' scene(s) keep the subject clear of their avoid boxes';
+    const bad = broken();
+    if (bad) line = 'FAIL ' + bad;
     const places = entryPlaces();
-    if (typeof places === 'string') line = 'FAIL ' + places;
+    if (typeof places === 'string' && !bad) line = 'FAIL ' + places;
     else if (/^PASS/.test(line)) line += '; ' + places.points + ' pivots and clip edges of ' + places.scenes + ' entry animations keep their place in ' + BOXES.length + ' box shapes';
   } catch (e) { line = 'FAIL exception: ' + e.message; }
   window.__contract = line;

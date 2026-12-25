@@ -1,8 +1,68 @@
 # Authoring guide
 
-The reference behind [SKILL.md](../SKILL.md): how a scene works, the kit, colour and the day theme, sizes, mounting, and what each check proves. **Every command, path and new file in this guide belongs in the skill folder: the one that holds `SKILL.md`** (in a clone of the skills repository, `skills/code-drawn-scenes/`). Go there first. Serve it with `python3 -m http.server 8000 --bind 127.0.0.1` and open `http://127.0.0.1:8000/...`.
+The reference behind [SKILL.md](../SKILL.md): how a scene works, the kit, colour and the day theme, sizes, mounting, and what each check proves. **Your pictures live in your own project, not in the skill folder** (the folder that holds `SKILL.md`; in a clone of the skills repository, `skills/code-drawn-scenes/`). In this guide `<skill>` means that folder. Run the tools from your project folder and give them paths inside it.
 
-Contents: [What a scene is](#what-a-scene-is) · [Worked example](#worked-example-two-peaks) · [The kit](#the-kit) · [Sizes](#sizes) · [Colour and the day theme](#colour-and-the-day-theme) · [Mounting a scene](#mounting-a-scene) · [Your own helpers](#your-own-helpers) · [Checks and their scope](#checks-and-their-scope) · [Pitfalls](#pitfalls) · [Changing the look](#changing-the-look)
+**The rule.** Never install a browser, and never start one outside these tools. Ask the person before downloading files, running the project's own code or replacing site files. The project's own code is what was there before this job; a scene you write in this job is not. Lint runs the scene file, so use it only on files you trust.
+
+ Only a person who wants to read the examples needs to serve the skill folder (`python3 -m http.server 8000 --bind 127.0.0.1`, then `http://127.0.0.1:8000/examples/index.html`).
+
+Contents: [Working in your project](#working-in-your-project) · [Your own colours](#your-own-colours) · [What a scene is](#what-a-scene-is) · [Worked example](#worked-example-two-peaks) · [The kit](#the-kit) · [Sizes](#sizes) · [Colour and the day theme](#colour-and-the-day-theme) · [Mounting a scene](#mounting-a-scene) · [Putting the picture on a real page](#putting-the-picture-on-a-real-page) · [Looking, and when you cannot](#looking-and-when-you-cannot) · [Your own helpers](#your-own-helpers) · [Checks and their scope](#checks-and-their-scope) · [Pitfalls](#pitfalls) · [Changing the look](#changing-the-look)
+
+## Working in your project
+
+Run this in your project:
+
+```sh
+node <skill>/tools/start.js art harbor --time "dusk" --light "low sun, right" --subject "one red boat" --colours "blue and white, my pick"
+```
+
+The four answers are your assumptions (or what you were told). `start.js` writes them as two `Assuming:` lines at the top of the scene. When lint passes it prints them again, and your final reply to the person opens with them. Keep them: lint fails a project scene without them. It makes:
+
+```
+art/
+  engine/        scene.js, plate.css, grain.png: a copy to ship. Do not edit it.
+  harbor.js      the scene: your palette and your shapes. This is the file you edit.
+  preview.html   phone and wide, night and day, on one page
+  looks/         the sheets that look.js saves
+```
+
+It keeps files that already exist. It refuses a folder inside the skill folder or outside your project, a linked `engine` folder, and a `preview.html` that shows another scene. The tools take paths, so you never edit a script tag by hand:
+
+| Step | Command (run in the project) |
+|---|---|
+| Lint | `node <skill>/tools/lint-scene.js art/harbor.js` |
+| Rebuild test | `node <skill>/tools/run-contract-test.js --scene art/harbor.js` (give `--scene` once per file, helper files first; `--browser webkit` to try WebKit; `--test palette` for the palette test) |
+| Look | `node <skill>/tools/look.js art/harbor.js` saves `art/looks/harbor.png`, then `harbor-2.png` and so on (`--replace` writes over it, only if the person asked; `--with art/helper.js` loads a helper first) |
+| Text contrast | `node <skill>/tools/measure-contrast.js preview.html --root art --query "?w=960&h=540&text=1" --width 960 --height 540` |
+
+The old way still works: scene files in the skill folder with a script tag in `examples/preview.html` and `tools/contract-test.html`. Use it only to change the skill itself. If you cannot write in the project, give the person the file text in your reply. Never write into `.claude/skills`.
+
+## Your own colours
+
+A scene may give a palette: named colours for night and for day. The kit parts (sky bands, sun or moon, glow, ridges and rims, stars, ground, figures, sea, hatch) draw from it. Set it in one of three places: `palette` in `Scenes.register`, `Scenes.usePalette(obj)` for a whole page, or `Scenes.plate(id, w, h, { palette })` for one picture. A scene's own palette wins over the page's. Nothing leaks from one scene to the next, and the same input gives the same markup.
+
+```js
+palette: { night: { sky: '#14284f', ground: '#0d1b35', accent: '#d6352f' },
+           day:   { sky: '#5f98d6', ground: '#2d4f7c', accent: '#d6352f' } }
+```
+
+| Name | What it colours | Needed? |
+|---|---|---|
+| `sky` | the top of the sky | yes |
+| `ground` | the lowest, darkest land | yes |
+| `accent` | the one thing that stands out: a boat, a figure, a lit window | yes |
+| `light` | the sun or moon and the light around it | no, worked out |
+| `horizon` | the sky at the horizon | no, worked out |
+| `far`, `near` | the far hills, the near hills and land | no, worked out |
+| `ink`, `line` | shadows; thin lines, stars, birds | no, worked out |
+
+Rules:
+- Hex only, `#rgb` or `#rrggbb`. A wrong name or value throws an error that says which one and what to write (it suggests the near name for a typo).
+- Three or four colours are enough. The rest are mixes of the colours you gave. `Scenes.paletteNotes(id)` lists what was worked out, and `look.js` prints it as `COLOURS`. Tell the person.
+- Give both themes. If you give one, the other is made from it (paler by day, darker by night); the notes say so.
+- Your colours are not sent through the day map; they are used as written. Inside `build`, read them from `K.pal` (`K.pal.accent`, `K.pal.far`...) and make new ones with `K.mix(a, b, t)`, which also keeps the result out of the day map. Do not write a hex that is not in the palette.
+- The notes warn when the accent is close to the near land, the ground is close to the horizon sky, or the light is close to the horizon sky in lightness.
+- With no palette nothing changes: every old picture is byte for byte what it was, in both themes. The seven big scenes in `engine/scenes/` do not use a palette.
 
 ## What a scene is
 
@@ -18,7 +78,7 @@ A figure on a ridge, two hill lines and a low sun, about 40 lines.
 
 **1. Write the picture in words.** "A small figure stands on a near ridge and looks at a low sun that sits behind a far ridge. The light comes from the sun: every hill edge that faces it has a thin rim. The far ridge is lighter than the near one. On a phone the sun is centred and small. On a wide screen it is larger and sits to the right, and the left is left quiet." The closest example is `examples/scenes/furrows.js` (one sun, two hill lines).
 
-**2. Start with the smallest scene that draws.** Save `two-peaks.js` in the skill folder, beside `SKILL.md`:
+**2. Start with the smallest scene that draws.** Run `node <skill>/tools/start.js art two-peaks --time dusk --light "low sun" --subject "a figure on a ridge" --colours "the built-in amber"`, then replace the code below the `Assuming:` lines in `art/two-peaks.js` with:
 
 ```js
 Scenes.register('two-peaks', {
@@ -29,11 +89,11 @@ Scenes.register('two-peaks', {
 });
 ```
 
-Add `<script src="../two-peaks.js"></script>` below the other scene files in `examples/preview.html` and open `http://127.0.0.1:8000/examples/preview.html?id=two-peaks&w=390&h=520`. You see seven bands of dark blue-grey and nothing below the horizon. If you see another picture, the id is not registered (the engine draws a scene called `dawn` for an unknown id): check the script tag and the id.
+Run `node <skill>/tools/look.js art/two-peaks.js` and open the sheet. You see seven bands of dark blue-grey and nothing below the horizon. If you see another picture, the id is not registered (the engine draws a scene called `dawn` for an unknown id): check the id in `Scenes.register`.
 
 **3. Add the layers one at a time and look after each:** the sun (`glow`, `streaks`, `sunDiscs`), the far ridge (`ridge`, `fillRidge`, `rims`, `strata`), then the near ridge and the figure. `ridge()` returns points, not a string; they are `step` apart (default 5) and start at `x = -5`, so the height of the ridge at `x` is `ridge[Math.round(x / 5 + 1)][1]`. `rims()` needs the sun as `{ x, y, r }`.
 
-**4. Compose the wide picture on purpose.** One test, `const wide = w > h * 1.15`, picks the few numbers that change: where the sun is and how big, the horizon, where the figure stands. Open `...&w=960&h=540` and ask whether it looks composed. A wide picture is a different picture.
+**4. Compose the wide picture on purpose.** One test, `const wide = w > h * 1.15`, picks the few numbers that change: where the sun is and how big, the horizon, where the figure stands. Look at the wide picture in the sheet and ask whether it looks composed. A wide picture is a different picture.
 
 **5. The finished file:**
 
@@ -54,7 +114,7 @@ Add `<script src="../two-peaks.js"></script>` below the other scene files in `ex
     const near = ridge(w, hy + 50 * u, 30 * u, 11, {});
     const L = [];
 
-    L.push({ cls: 'sky', inner: skyBands(w, hy * 1.02, [1.6, 1.3, 1.1, .95, .85, .8, .75]) + stars(R, w, hy, 40, { x: sx, y: sy, r: sr * 2 }, u) });
+    L.push({ cls: 'sky', inner: skyBands(w, hy + 50 * u, [1.6, 1.3, 1.1, .95, .85, .8, .75]) + stars(R, w, hy, 40, { x: sx, y: sy, r: sr * 2 }, u) });
     L.push({ cls: 'sun', inner: glow(sx, sy, sr, .85) + streaks(R, w, hy, sx, sr, u, 5, w * .6) + sunDiscs(sx, sy, sr, u) });
     L.push({ cls: 'far', inner: fillRidge(far, h, C.n3) + rims(far, sun, u, { reach: sr * 4 }) + strata(far, [8, 16], u, .07) });
 
@@ -69,7 +129,7 @@ Add `<script src="../two-peaks.js"></script>` below the other scene files in `ex
 })();
 ```
 
-**6. Check it** as in [Checks and their scope](#checks-and-their-scope): `LINT PASS`, the rebuild test with one more scene, then four renders (phone and wide, night and day). By day, check that the near ridge is still darker than the far one, that the figure reads, and that nothing turned black.
+**6. Check it** as in [Checks and their scope](#checks-and-their-scope): `LINT PASS`, the rebuild test with one more scene, then the sheet (phone and wide, night and day). By day, check that the near ridge is still darker than the far one, that the figure reads, and that nothing turned black.
 
 ## The kit
 
@@ -81,10 +141,12 @@ Add `<script src="../two-peaks.js"></script>` below the other scene files in `ex
 | Size and chance | `unit(w, h)` a size scale: 1 when the picture is 390 wide and at least 490 tall (the smaller of the two ratios decides), never below 0.34 or above 1.5; `rnd(seed)` a seeded random function |
 | Sky and light | `skyBands(w, horizonY, weights)` seven hard bands from the top to the horizon (`weights` is seven numbers); `stars(R, w, horizonY, count, avoid, u)` stars and small crosses over the top three quarters above the horizon (`avoid` is one circle `{x, y, r}` to keep clear, or `null`; it draws nothing by day but uses the same random numbers in both themes, so the layout does not change); `birds(list, u)` with `[[x, y, size], ...]`, size 0 or 1; `glow(cx, cy, r, squash, from)` six flat rings around a point; `sunDiscs(cx, cy, r, u, rings)` four stepped discs; `streaks(R, w, horizonY, sx, sr, u, count, spread)` long flat clouds lit from below |
 | Land | `ridge(w, baseY, amplitude, seed, options)` returns a list of points (not a string); options `sharp` 0 to 1, `rough`, `slope`, `step` (default 5; points start at `x = -step`), `dip`; `fillRidge(points, bottomY, fill)`; `rims(points, sun, u, { reach })` a thin line of light on every edge that faces the sun (ridge points only); `strata(points, [offsets], u, opacity)` hairlines under a ridge; `farBanks(w, h, y, seed, colors)` broad cuts for the far side of a landscape; `quietBank`, `roadModel` are used by the larger scenes: read `engine/scene.js` |
+| Night and clouds | `moon(cx, cy, r)` a pale disc with three marks and a small halo, no rings; `cloud(x, y, width, seed)` a low heap cloud: `x, y` is the left end of its flat base, two or three wide domes, the biggest off centre, a second tone underneath; another shape for each seed, near the light colour by day and only a little paler than the sky at night |
+| Water and texture | `sea(w, hy, h, lx, u, R, opts)` flat bands from the horizon down that grow toward you, and the light's reflection as stacked bars under `lx`; `hatch(x, y, w, h, gap, color, opacity)` diagonal hairlines over a flat mass, so a big dark block has texture instead of nothing |
 | Things and figures | `pylon(x, baseY, height, stroke, opacity)`, `wire(x1, y1, x2, y2, sag, stroke, opacity)`, `figLit(x, y, height, sunSide)` a small amber figure (`sunSide` is -1 or 1), `figDark(x, y, height)`, `shadow(x, y, height, dx, dy, length, color, opacity)` |
-| Colour | `C` named colours: `n1`, `n2`, `n3` (night greys, `n3` the lightest), `a1` to `a5` (ambers, `a1` the brightest), `ground`; `isDay()` true when the day theme is on; `dayNative('#hex')` keeps a colour out of the day map (see below) and returns it; `NIGHT`, `INK`, `DAY_PAPER` the engine's palette constants |
+| Colour | `pal` the palette in use (see [Your own colours](#your-own-colours)), `mix(a, b, t)`, `C` named colours: `n1`, `n2`, `n3` (night greys, `n3` the lightest), `a1` to `a5` (ambers, `a1` the brightest), `ground`; `isDay()` true when the day theme is on; `dayNative('#hex')` keeps a colour out of the day map (see below) and returns it; `NIGHT`, `INK`, `DAY_PAPER` the engine's palette constants |
 
-`glow` rings are always amber (brown-orange at night, pale gold by day), so for a cool moon draw your own with `circ`. Beyond the kit, any SVG path text works in `fillP` and `strokeP`, arcs (`A`) included, and the last argument can carry a `transform`:
+With no palette, `glow` rings are amber (brown-orange at night, pale gold by day). With a palette they are thin washes of its `light` colour, so the outer edge stays soft against any sky. Beyond the kit, any SVG path text works in `fillP` and `strokeP`, arcs (`A`) included, and the last argument can carry a `transform`:
 
 ```js
 const x = 100, y = 100, r = 60;   // outer arc, then a narrower arc back; rotated 25 degrees
@@ -92,6 +154,12 @@ const crescent = K.fillP(`M${x} ${y - r}A${r} ${r} 0 0 0 ${x} ${y + r}A${r * .62
 ```
 
 By day this pale fill turns to ink unless you give it a day colour wrapped in `dayNative` (see the day theme below). `examples/scenes/headland.js` uses most of these parts in 75 lines.
+
+## Night, thin things and clouds
+
+- **Night is not a darker midday.** When a theme is real night, draw `K.moon` instead of `K.sunDiscs`, add `K.stars`, use `K.cloud` (it dims itself) or no cloud, and light a window or two. Choose the night set on its own: a deep sky, land darker than the sky, one warm or bright point. Dawn and dusk keep the sun. Write it as `K.isDay() ? sun : moon`. When the assumed hour is not dawn, dusk or another low-sun hour, the lint fails a `K.sunDiscs` in the night theme (it cannot see a sun or a white cloud you draw by hand).
+- **A thin pale thing disappears** against a pale sun or the low sky: a white mast, a light post. Give it a dark colour (`K.pal.ink` or `K.pal.near`), or move it. Lint reports upright ones (narrow tall rects and straight upright lines). It does not see slanted or curved lines, or filled paths.
+- **Clouds that repeat look stamped.** Give each `K.cloud` its own seed and width, and place them at different heights.
 
 ## Sizes
 
@@ -125,7 +193,7 @@ So only warm colours survive the map; saturated cool colours do not: a light blu
 1. **Inside the scene.** Ask `Scenes.kit.isDay()`, write your own colours for the day and wrap each in `Scenes.kit.dayNative('#hex')`, which tells the map to leave that colour alone. The protection is kept for the rest of the page's life and applies to every scene, so choose colours no other scene uses. `examples/scenes/moon-lake.js` does this.
 2. **For a whole scene, in the engine.** Open `engine/scene.js`, find `const DAY_TUNE = {` and add an entry keyed by the scene id: `'my-scene': { map: { '#0e131b': '#c9b392', 'sea:#1a2331': '#bfa785' } }`. A key is a lower-case hex colour, or a layer class, a colon and a hex colour (`sea:#1a2331`) to change that colour only in the layer whose first class name is `sea`. The new value is used as written. The engine has five such entries as models.
 
-Colours that must match something outside the repository (a site's brand colours) are copied by hand as hex values; nothing in the engine checks them. Give each its own day colour with `dayNative`.
+Colours that must match a site's own colours go in a palette ([Your own colours](#your-own-colours)), which checks them and needs no `dayNative`. The two fixes above are for scenes without a palette.
 
 ## Mounting a scene
 
@@ -147,40 +215,55 @@ box.replaceChildren(Scenes.plate('my-scene', 390, 520));      // build it again;
 
 An id that is not registered draws the engine's `dawn` scene (an id that starts with `woodcut` throws instead). `Scenes.ids()` lists the registered ids and `Scenes.isDay()` says which theme is on. A scene may also register an `enter(plate, delay, ctx)` function for an arrival animation; the examples do not use it. The grain is not drawn in SVG: it is a 160 by 160 PNG tile (`engine/grain.png`) laid over every plate by `engine/plate.css`; `python3 tools/make_grain.py out.png` writes the same file byte for byte.
 
-**A still picture of a scene** (for a card or a slide): `examples/preview.html` shows one scene at an exact size in `#box`, so a screenshot of `#box` is the picture. With Playwright installed, save this as `capture.cjs` in the skill folder and run `node capture.cjs` while the server from the README is running:
-
-```js
-const { chromium } = require('playwright');
-
-(async () => {
-  const browser = await chromium.launch();
-  try {
-    const page = await browser.newPage({ viewport: { width: 960, height: 540 }, deviceScaleFactor: 2 });
-    await page.goto('http://127.0.0.1:8000/examples/preview.html?id=furrows&w=960&h=540&paint=day');
-    await page.locator('#box').screenshot({ path: 'furrows-wide-day.png' });
-  } finally {
-    await browser.close();
-  }
-})();
-```
-
-It writes `furrows-wide-day.png`. For your own scene, load its file in `examples/preview.html` as above and change the id.
+**A still picture of a scene** (for a card or a slide): `examples/preview.html` shows one scene at an exact size in `#box`. Do not write a capture script; use the sheet from `look.js`, or let the person open the page.
 
 **Judging a picture beside another.** Open the reference and your scene at the same size and theme, for example `preview.html?id=furrows&w=390&h=520` and `preview.html?id=my-scene&w=390&h=520`, in two windows side by side. Ask of each: is it one painted world, where does the eye go first, is anything muddy, pale or empty, does the day picture still look like the same place.
 
+## Putting the picture on a real page
+
+Copy four files from your picture folder into the site, for example into `/assets/art/`:
+
+- `art/engine/scene.js`
+- `art/engine/plate.css`
+- `art/engine/grain.png` (keep it in the same folder as `plate.css`)
+- `art/<id>.js`
+
+Then give the picture a box with a size, and mount it:
+
+```html
+<link rel="stylesheet" href="/assets/art/plate.css">
+<div id="hero" style="position:relative;width:100%;height:520px"></div>
+<script src="/assets/art/scene.js"></script>
+<script src="/assets/art/harbor.js"></script>
+<script>
+  const box = document.getElementById('hero');
+  const draw = () => box.replaceChildren(Scenes.plate('harbor', box.clientWidth, box.clientHeight));
+  draw();
+  let t; addEventListener('resize', () => { clearTimeout(t); t = setTimeout(draw, 150); });
+</script>
+```
+
+Headline and buttons go in a sibling element on top, never inside the picture. For the day theme set `data-paint="day"` on `<html>` and draw again. A page with a strict content security policy needs the inline script moved to a file. The picture has no text of its own for screen readers; if it carries meaning, give the box `role="img"` and an `aria-label`.
+
+## Looking, and when you cannot
+
+`look.js` uses only Playwright with its safety sandbox on, and finds it by Node's normal lookup (`NODE_PATH` included). It draws into a fresh temporary file and publishes the sheet only when the page loaded and reported no error. Its automatic checks are rough; a pale filled shape can vanish against a pale sky by day even when lint passes, so inspect the day picture.
+
+If it exits 3 there is no browser. Say **"I have not seen this picture"**. Give the person one command, `cd art && python3 -m http.server 8000 --bind 127.0.0.1`, and one address, `http://127.0.0.1:8000/preview.html`. Never call the picture finished. Lint and the rebuild test compare text; they do not see.
+
 ## Your own helpers
 
-The kit has no helpers for a rope, a ring, a hoop, a rectangle with a lit edge or a strip in perspective, and `rims()` works only on ridge points. Write them as small functions that return SVG strings, and hand-draw a thin `strokeP(d, C.a2, 1)` on every edge that faces the sun. Several scenes can share one helper file: put it in its own `.js` file that attaches to `window` (or `Scenes.kit`), load it before the scenes that use it, and add its script tag in the same order to `examples/preview.html` and `tools/contract-test.html`. `tools/lint-scene.js` treats every file as a scene file, so a helper file is linted by the same rules.
+The kit has no helpers for a rope, a ring, a hoop, a rectangle with a lit edge or a strip in perspective, and `rims()` works only on ridge points. Write them as small functions that return SVG strings, and hand-draw a thin `strokeP(d, C.a2, 1)` on every edge that faces the sun. Several scenes can share one helper file: put it in its own `.js` file that attaches to `window` (or `Scenes.kit`), load it before the scenes that use it, and give it to the tools first (`--scene art/helper.js --scene art/harbor.js` for the rebuild test, `--with art/helper.js` for `look.js`), and load it before the scene on the real page. `tools/lint-scene.js` treats every file as a scene file, so a helper file is linted by the same rules.
 
 ## Checks and their scope
 
 Run them in this order and keep the result lines.
 
-1. **Lint.** `node tools/lint-scene.js path/to/scene.js` needs only Node. It reads the source for a fixed list of patterns: text, images, filters, gradients, element ids, unseeded random, inline styles. It must print `LINT PASS`. It does not run the scene.
-2. **Rebuild test.** Add your script tag to `tools/contract-test.html` above `contract-test.js` and open `http://127.0.0.1:8000/tools/contract-test.html`, or run `node tools/run-contract-test.js` (it needs Playwright: `npm i playwright && npx playwright install chromium`; if Playwright is installed elsewhere set `NODE_PATH` to that `node_modules`; options `--browser webkit` and `--port 4244`). The page lists every registered scene at 390 by 532 and 1280 by 800, plus five small crops at three steps and one square picture. It builds each picture twice, switches to the day theme and back, and compares the picture markup as text. It prints `PASS` with the counts or `FAIL` with the first difference. `FAIL ... night built twice` means something in a scene is random or reads the clock; `FAIL ... night, day, night again` means something was kept from the other theme. Your scene should raise the scene count by one. It also runs every scene's entry animation in five box shapes and checks that each pivot and clip edge stays on its point of the picture; `FAIL entry of ...` names the one that moved. In your own `enter`, turn picture points into box pixels with `plate.__at([x, y])`. It does not compare pixels, other browsers with each other, or other machines.
-3. **Look.** Open `examples/preview.html?id=my-scene&w=390&h=520` and `&w=960&h=540`, each also with `&paint=day`, and look at all four. Re-run steps 1 and 2 after every change. A page can pass every check and still show a weak picture.
-4. **Text over a picture.** If text will sit on the picture, measure it: `node tools/measure-contrast.js examples/preview.html --query "?id=my-scene&w=960&h=540&text=1" --width 960 --height 540`, and for the day theme add `&paint=day` inside the quotes and `--scheme light` outside. Aim for 4.5 to 1 or better.
-5. **Tool self-test.** `node tools/test-tools.js` tests the two browser tools themselves. `examples/text-demo.html` shows a contrast pass and a fail.
+1. **Lint.** `node <skill>/tools/lint-scene.js art/<id>.js` needs only Node. It reads the source for a fixed list of patterns (text, images, filters, gradients, element ids, unseeded random, inline styles, a glow drawn with `rect`). Then it runs the scene file in Node, for your own scenes, at phone and wide size, night and day (`tools/check-scene.js`): a scene that throws or builds differently twice, an attribute written twice, a subject box on an avoid box, a thin pale upright lost against the light, a sun at night in a picture not set at dawn or dusk, missing `Assuming:` lines. Because it runs the scene file, use it only on files you trust. It does not see the picture.
+2. **Rebuild test.** `node <skill>/tools/run-contract-test.js --scene art/<id>.js` runs the scene in a browser that Playwright starts with its sandbox on (`--browser webkit` for WebKit, `--test palette` for the palette test). The page lists every registered scene at 390 by 532 and 1280 by 800, plus small crops and one square picture; it builds each twice, switches to day and back, and compares the markup as text. It also checks each entry animation, the `boxes` overlap and that every layer is valid SVG. It does not compare pixels, browsers or machines.
+3. **Look.** Run `node <skill>/tools/look.js art/<id>.js`, open the sheet and look at all four pictures. Re-run steps 1 and 2 after every change. A page can pass every check and still show a weak picture.
+4. **Text over a picture.** If text will sit on the picture, measure it: `node <skill>/tools/measure-contrast.js preview.html --root art --query "?w=960&h=540&text=1" --width 960 --height 540`, and for the day theme add `&paint=day` inside the quotes and `--scheme light` outside. Aim for 4.5 to 1 or better.
+5. **Tool self-tests.** In the skill folder: `node tools/test-safety.js` (file handling, lint and these written rules; starts no browser) and `node tools/test-tools.js` (the helpers, with a browser; `--no-browser` lists those cases as not run). `examples/text-demo.html` shows a contrast pass and a fail.
 
 ### Measuring text contrast
 
@@ -206,6 +289,6 @@ The look lives in several places in `engine/scene.js`, which have to be edited t
 - the per-scene day fixes: the object `DAY_TUNE`;
 - the grain: `engine/grain.png` (made by `tools/make_grain.py`) and the rules in `engine/plate.css`.
 
-The sky, glow and sun discs cannot be recoloured for one scene: a scene chooses their size and position only, and the night glow rings are a dark brown mass behind any subject. The scenes in `engine/scenes/` write about 380 colours as hex values of their own, which none of these constants reach, so a new look means new scenes that take their colours from the constants, and a look at every picture in both themes.
+To recolour one scene, give it a palette ([Your own colours](#your-own-colours)); the sections above about engine constants are for changing the built-in look. With no palette the night glow rings are a dark brown mass behind any subject. The scenes in `engine/scenes/` write about 380 colours as hex values of their own, which none of these constants reach, so a new look means new scenes that take their colours from a palette or the constants, and a look at every picture in both themes.
 
 A scene with many hundreds of elements is more work to draw and to serialise: test on slow phones if you target them.

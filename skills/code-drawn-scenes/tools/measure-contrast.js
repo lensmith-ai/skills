@@ -26,8 +26,10 @@
    inside this folder.
 
    usage: node tools/measure-contrast.js <path in this folder, e.g. examples/preview.html> [--query "?id=x&w=960&h=540&text=1&paint=day"]
-                                         [--width 390] [--height 844] [--scheme light|dark] [--min 4.5]
-   Needs Playwright (npm i playwright && npx playwright install chromium). Its own server is on 127.0.0.1 only and serves only real files inside this
+                                         [--width 390] [--height 844] [--scheme light|dark] [--min 4.5] [--root <your project folder>]
+   --root serves your project folder instead of this one (the page path is then inside it, e.g. art/preview.html), so a page and a scene that live
+   in your project are measured where they are.
+   Needs an already available Playwright runtime; it never installs or downloads one. Its own server is on 127.0.0.1 only and serves only real files inside this
    folder (no ../, no encoded ../, no symbolic link out); the browser and the server are closed whatever happens. */
 'use strict';
 const http = require('http'), fs = require('fs'), path = require('path');
@@ -62,13 +64,13 @@ function createServer(rootDir) {
 
 const lum = (c) => { const f = (v) => { v /= 255; return v <= .03928 ? v / 12.92 : Math.pow((v + .055) / 1.055, 2.4); }; return .2126 * f(c[0]) + .7152 * f(c[1]) + .0722 * f(c[2]); };
 const ratio = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + .05) / (Math.min(x, y) + .05); };
-const USAGE = 'usage: node tools/measure-contrast.js <path in this folder> [--query "?id=x&w=960&h=540&text=1&paint=day"] [--width 390] [--height 844] [--scheme light|dark] [--min 4.5]';
+const USAGE = 'usage: node tools/measure-contrast.js <path in this folder> [--query "?id=x&w=960&h=540&text=1&paint=day"] [--width 390] [--height 844] [--scheme light|dark] [--min 4.5] [--root <your project folder>]';
 const usageFail = (why) => { console.error('FAIL input: ' + why + '\n' + USAGE); process.exitCode = 2; };
 
 async function main() {
   const args = process.argv.slice(2);
   const target = args[0];
-  const known = ['--query', '--width', '--height', '--scheme', '--min'];
+  const known = ['--query', '--width', '--height', '--scheme', '--min', '--root'];
   const given = {};
   for (let i = 1; i < args.length; i += 2) {
     if (!known.includes(args[i])) return usageFail('unknown or misplaced argument "' + args[i] + '"');
@@ -83,16 +85,18 @@ async function main() {
   if (!Number.isInteger(w) || !Number.isInteger(h) || w < 100 || h < 100 || w > 4000 || h > 4000) return usageFail('--width and --height must be whole numbers from 100 to 4000');
   if (scheme !== 'light' && scheme !== 'dark') return usageFail('--scheme must be light or dark (got "' + scheme + '")');
   if (query !== '' && query[0] !== '?') return usageFail('--query must start with ? (got "' + query + '")');
-  const found = resolveInside(root, '/' + target.split('/').map(encodeURIComponent).join('/'));
-  if (!found.file) return usageFail('"' + target + '" is not a real file inside this folder (' + found.status + ')');
+  let base = root;
+  if (given.root !== undefined) { try { base = fs.realpathSync(path.resolve(given.root)); if (!fs.statSync(base).isDirectory()) throw new Error(); } catch (_) { return usageFail('--root is not a folder: ' + given.root); } }
+  const found = resolveInside(base, '/' + target.split('/').map(encodeURIComponent).join('/'));
+  if (!found.file) return usageFail('"' + target + '" is not a real file inside ' + (base === root ? 'this folder' : base) + ' (' + found.status + ')');
   let pw;
-  try { pw = require('playwright'); } catch (_) { console.error('Playwright is not installed. Run: npm i playwright && npx playwright install chromium'); process.exitCode = 2; return; }
+  try { pw = require('playwright'); } catch (_) { console.error('Playwright is not available to Node. Nothing was installed or downloaded, and this check was not run.'); process.exitCode = 2; return; }
 
-  const server = createServer(root);
+  const server = createServer(base);
   let browser, code = 1;
   try {
     await new Promise((resolve, reject) => { server.once('error', reject); server.listen(0, '127.0.0.1', resolve); });
-    browser = await pw.chromium.launch();
+    browser = await pw.chromium.launch({ chromiumSandbox: true });   // Playwright leaves the sandbox off unless asked; no option here turns it off
     const ctx = await browser.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: 1, colorScheme: scheme });
     const page = await ctx.newPage();
     const problems = [];

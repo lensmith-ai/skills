@@ -10,3 +10,11 @@ Everything in this folder is under the MIT licence in `LICENSE`, copyright 2026 
 
 ## What is not here
 No third-party code, fonts, images or data. The engine makes no network requests; the checking tools need Node and Playwright only if you run them.
+
+## Thanks (ideas, not code)
+No code from the two projects below is copied into this folder. Naming them does not mean their authors endorse this work.
+
+- [wheresryan22/anatomy](https://github.com/wheresryan22/anatomy) (MIT): an agent skill that draws detailed isometric machines as SVG. It was in the toolbox our builders were given when this drawing style was made, and it is where we first saw a skill teach an assistant to draw in code.
+- [pbakaus/impeccable](https://github.com/pbakaus/impeccable) (Apache-2.0): a design vocabulary for coding agents. Its guidance fed the design rules this look grew out of.
+
+The look also borrows from woodblock prints and travel posters.

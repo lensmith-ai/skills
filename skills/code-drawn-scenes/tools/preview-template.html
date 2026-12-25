@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Preview</title>
+<link rel="stylesheet" href="engine/plate.css">
+<style>
+  html, body { margin: 0; background: #777; font: 13px/1.4 system-ui, sans-serif; color: #fff; }
+  #sheet { display: grid; grid-template-columns: 390px 960px; gap: 10px; padding: 10px; width: max-content; }
+  #sheet figure { margin: 0; }
+  .cap { padding: 0 0 3px; }
+  .box { position: relative; overflow: hidden; }
+  .day { --plate-bg: #f2e8d1; }
+  .day .plate::after { filter: invert(1); opacity: .38; }
+  #msg { padding: 0 10px 10px; white-space: pre-wrap; max-width: 90ch; }
+  .err { color: #ffd0c8; font-weight: 600; }
+</style>
+</head>
+<body>
+<div id="sheet"></div>
+<div id="msg"></div>
+<script src="engine/scene.js"></script>
+<script>
+  /* A preview of one scene file. No query: four pictures, phone and wide, night and day. ?w=390&h=520&paint=day (and &text=1): one picture at that exact size.
+     ?scene=a.js,b.js loads other scene files (helpers first) from this folder; ?id= picks the scene. */
+  const q = new URLSearchParams(location.search);
+  const FILES = (q.get('scene') || '__SCENE__').split(',').filter(Boolean), ID = q.get('id') || '__ID__';
+  window.__ready = false; window.__errors = [];
+  const say = (t, cls) => { const p = document.createElement('div'); p.textContent = t; p.className = cls || ''; document.getElementById('msg').appendChild(p); };
+  window.addEventListener('error', (e) => { window.__errors.push(e.message); say('Error: ' + e.message, 'err'); });
+  function load(i) {
+    if (i === FILES.length) return Promise.resolve();
+    if (!/^[A-Za-z0-9_./-]+\.js$/.test(FILES[i]) || /\.\.|\/\//.test(FILES[i])) { window.__errors.push('bad scene path ' + FILES[i]); say('Error: scene files must be plain relative paths ending in .js', 'err'); return Promise.resolve(); }
+    return new Promise((ok) => { const s = document.createElement('script'); s.src = FILES[i]; s.onload = () => ok(load(i + 1)); s.onerror = () => { window.__errors.push('could not load ' + FILES[i]); say('Error: could not load ' + FILES[i], 'err'); ok(); }; document.body.appendChild(s); });
+  }
+  function box(w, h, day) {
+    const b = document.createElement('div'); b.className = 'box' + (day ? ' day' : ''); b.style.cssText = 'width:' + w + 'px;height:' + h + 'px';
+    const r = document.documentElement; if (day) r.setAttribute('data-paint', 'day'); else r.removeAttribute('data-paint');
+    try { b.appendChild(Scenes.plate(ID, w, h)); if (b.querySelector('parsererror')) throw new Error('a layer is not valid SVG (often an attribute written twice)'); } catch (e) { window.__errors.push(e.message); say('Error in ' + ID + ' at ' + w + 'x' + h + (day ? ' (day)' : '') + ': ' + e.message, 'err'); }
+    r.removeAttribute('data-paint'); return b;
+  }
+  load(0).then(() => {
+    if (!window.Scenes) { window.__errors.push('the engine did not load (engine/scene.js)'); say('Error: the engine did not load (engine/scene.js)', 'err'); window.__ready = true; return; }
+    if (Scenes.ids().indexOf(ID) < 0) { window.__errors.push('no scene named ' + ID); say('Error: no scene named "' + ID + '" is registered. Registered here: ' + Scenes.ids().slice(-5).join(', '), 'err'); window.__ready = true; return; }
+    if (q.get('w')) {
+      const w = Number(q.get('w')) || 390, h = Number(q.get('h')) || 520, day = q.get('paint') === 'day', b = box(w, h, day); b.id = 'box';
+      document.getElementById('sheet').style.cssText = 'display:block;padding:0'; document.getElementById('sheet').appendChild(b);
+      if (day) document.documentElement.setAttribute('data-paint', 'day');
+      if (q.get('text')) { const p = document.createElement('p'); p.textContent = 'A line of text over the quiet side of the picture.'; p.style.cssText = 'position:absolute;left:20px;top:20px;margin:0;max-width:' + Math.round(w * .3) + 'px;font:20px/1.35 system-ui,sans-serif;color:' + (day ? '#211a11' : '#f2efe8'); b.appendChild(p); }
+    } else {
+      [[0, 'night'], [1, 'day']].forEach(([day, name]) => [[390, 520, 'phone'], [960, 540, 'wide']].forEach(([w, h, size]) => {
+        const f = document.createElement('figure'), c = document.createElement('div'); c.className = 'cap'; c.textContent = size + ' ' + w + 'x' + h + ', ' + name;
+        const b = box(w, h, day); b.dataset.shot = name + '-' + size; f.appendChild(c); f.appendChild(b); document.getElementById('sheet').appendChild(f);
+      }));
+    }
+    (Scenes.paletteNotes(ID) || []).forEach((n) => say('Colours: ' + n));
+    window.__notes = Scenes.paletteNotes(ID) || [];
+    window.__ready = true;
+  });
+</script>
+</body>
+</html>

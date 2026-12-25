@@ -1,6 +1,6 @@
 # Lensmith skills
 
-For people who build with AI coding assistants and care how the result looks.
+Skills that teach an AI coding assistant to make things that look right, for people who care how the result looks.
 
 A skill is a folder with a `SKILL.md` file your assistant reads, and the tools and examples it needs. Each folder works by itself.
 
@@ -8,10 +8,28 @@ A skill is a folder with a `SKILL.md` file your assistant reads, and the tools a
 |---|---|
 | [Code-drawn scenes](skills/code-drawn-scenes/) | Draws flat, hard-edged pictures as small JavaScript functions. You can edit one part, keep the history in Git, and get a night and a day version from the same drawing. |
 
-![The same scene, a ploughed field running to a low sun, at a wide size and a phone size, in the night theme (top) and the day theme (bottom)](skills/code-drawn-scenes/docs/four-ways.png)
+<picture>
+  <source media="(prefers-reduced-motion: reduce)" srcset="skills/code-drawn-scenes/docs/four-ways.png">
+  <img src="docs/code-drawn-scenes.gif" width="720" alt="A lighthouse at sunset drawn by code, built up layer by layer (sky, sun, sea, headland, beam, lighthouse), then turned from night to day, then recomposed for a phone screen.">
+</picture>
+
+The animation is the engine's own shapes for [headland.js](skills/code-drawn-scenes/examples/scenes/headland.js), without the paper grain the browser adds.
+
+## See the examples first
+You need Git, Python 3 and a web browser. Nothing is installed.
+
+```sh
+git clone https://github.com/lensmith-ai/skills
+cd skills/skills/code-drawn-scenes
+python3 -m http.server 8000 --bind 127.0.0.1   # leave this running
+```
+
+Open http://127.0.0.1:8000/examples/index.html for the gallery.
 
 ## Use one
 You need Git. Each skill lists anything else it needs in its own README.
+
+If you cloned it above, skip this step and go back to the folder where you ran `git clone`.
 
 ```sh
 git clone https://github.com/lensmith-ai/skills
@@ -19,7 +37,7 @@ git clone https://github.com/lensmith-ai/skills
 
 This makes a folder named `skills`. Then either:
 - **Point your assistant at the file.** Start your assistant inside that folder (`cd skills`) and ask: "Read `skills/code-drawn-scenes/SKILL.md` and follow it."
-- **Install it for Claude Code.** Stay in the folder where you ran `git clone`, and copy the whole skill, not only the file:
+- **Install it for Claude Code.** Stay in the folder where you ran `git clone`, and copy the whole skill, not only the file. If you already have `~/.claude/skills/code-drawn-scenes`, this overwrites files in it, so save your own changes first:
 
 ```sh
 mkdir -p ~/.claude/skills && cp -r skills/skills/code-drawn-scenes ~/.claude/skills/
@@ -28,4 +46,4 @@ mkdir -p ~/.claude/skills && cp -r skills/skills/code-drawn-scenes ~/.claude/ski
 ## Credit and licence
 MIT, see [LICENSE](LICENSE). A skill that includes anything made by someone else says so in its own `NOTICE.md`.
 
-Bugs, questions and contributions: open an issue on this repository. Security problem: do not put the details in an issue. Use **Report a vulnerability** in the repository's Security tab; if that button is not there, open an issue that only asks how to reach me.
+Bugs, questions and contributions: [CONTRIBUTING.md](CONTRIBUTING.md). Security problems: [SECURITY.md](SECURITY.md).

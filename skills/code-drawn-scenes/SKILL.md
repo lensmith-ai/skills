@@ -1,80 +1,84 @@
 ---
 name: code-drawn-scenes
-description: Draw a flat, hard-edged picture as a short JavaScript scene function that returns layers of SVG, composed separately for a phone and a wide screen and repainted in a day theme, then check it with the tools beside this file. Use when the user wants a picture that lives in code (landscapes, rooms, objects, small figures, light and shadow in steps) and can be rebuilt identically. Do not use for photographs, portraits or faces, logos, text inside a picture, painted texture or soft blurred light.
+description: Draw a flat, hard-edged picture as a short JavaScript scene function that returns layers of SVG, in the person's own colours, composed separately for a phone and a wide screen and repainted in a day theme, then check it with the tools beside this file. Use when the user wants a picture that lives in code (landscapes, harbors, rooms, objects, small figures, light and shadow in steps), for a site header or banner, and can be rebuilt identically. Do not use for photographs, portraits or faces, logos, text inside a picture, painted texture or soft blurred light.
 ---
 
 # Code-drawn scenes
 
-You draw a picture as a function of its width and height. The engine in `engine/` turns the function's layers into SVG in the browser. Paths are from the folder that holds this file; if you only have this file, get the whole folder first (README.md), because the steps use its engine, tools and examples. Reference for every step: [docs/authoring-guide.md](docs/authoring-guide.md).
+You draw a picture as a function of its width and height. The engine in `engine/` turns the function's layers into SVG in the browser. `<skill>` means this folder. Never install a browser, and never start one outside these tools. Ask the person before downloading files, running the project's own code or replacing site files. The project's own code is what was there before this job; a scene you write in this job is not. Details: [docs/authoring-guide.md](docs/authoring-guide.md).
 
-## 1. Decide whether to use it
+Know the limits and say them if they matter: flat shapes only (no photos, faces, logos, text in the picture, gradients, blur, painted texture); it runs in a browser, not in plain Node; the built-in look is amber light on a night ground, and your own colours reach the kit parts and whatever you draw with `K.pal`, not the seven big scenes in `engine/scenes/`; the day colour map is a rule of thumb; the automatic look checks are rough.
 
-Use it for flat scenes with hard edges, a second colour theme without redrawing, and pictures that must be small and live on a page. Stop and say so if the user wants photographs, faces, logos, text in the picture, gradients, blur or painted texture: the look has none of these. It runs in a browser only (the engine needs `document` and `DOMParser`), not in plain Node.
+## 1. Ask one question, only if the subject is missing
 
-Tell the user before you start: the engine has one look, amber light on a night ground with a paper-colour day theme. Another look means new palette constants and new scenes ([Changing the look](docs/authoring-guide.md#changing-the-look)).
+If the request does not name what to draw, send ONE short message with ONE question, then wait: which of three concrete pictures. "Which should I draw: (a) a harbor at dusk with one boat, (b) a hill road at sunrise, or (c) a night meadow with a lit window?" You may end with "Add your colours if you have them." Ask nothing else: mood, colours, size and headline side you assume, and your assumptions name them.
 
-## 2. Write the picture in words first
+If the request names the subject, do not ask. If the site is in the project, read its CSS and take the colours yourself. If nobody can answer, pick a subject and go on.
 
-Before any code, write five or six sentences: what is in it, where the light comes from, what the eye finds first, what is near and what is far. Ask for a reference (a sketch, a photo, or one of the pictures in `examples/`). If nobody can answer, take the closest example scene as the reference and say so in your summary. Open `examples/index.html` through a static server to see the finished look. Decide before the first line: the horizon height and the sun's place as fractions of the picture; the layers, back to front; the one subject; where the quiet area is, for text later.
+## 2. Work in the person's project, never in this folder
 
-## 3. Write the scene
+```sh
+node <skill>/tools/start.js art <id> --time "dusk" --light "low sun, right" --subject "one red boat" --colours "blue and white (my pick)" --shape "tall on a phone, wide on a laptop" --headline "none"
+```
+It refuses without the first four answers. It writes them as two "Assuming:" lines at the top of the scene: keep them (lint fails without them). It makes `art/` in the project: `engine/` (a copy to ship, do not edit), `<id>.js` (the scene, the file you edit) and `preview.html` (phone and wide, night and day). It keeps files that exist and refuses a folder inside the skill. Tools take paths, so no script tag is ever edited by hand ([layout](docs/authoring-guide.md#working-in-your-project)). If you cannot write there, say so and give the file text in your reply; never write into `.claude/skills`.
 
-Save it as its own `.js` file; load it after `engine/scene.js`. The contract:
+## 3. Write the picture, then the scene
+
+Write five or six sentences first: what is in it, where the light comes from, what the eye finds first, what is near and far, where the quiet area for text is. Then edit `<id>.js`:
 
 ```js
-Scenes.register('my-scene', {
+Scenes.register('harbor', {
+  palette: { night: { sky: '#14284f', ground: '#0d1b35', accent: '#d6352f' },
+             day:   { sky: '#5f98d6', ground: '#2d4f7c', accent: '#d6352f' } },
   build(w, h) {
-    const K = Scenes.kit;
-    const u = K.unit(w, h);                        // size scale: 1 at 390 wide and 490 or more tall, between 0.34 and 1.5
-    return { layers: [
-      { cls: 'sky', inner: K.skyBands(w, h * .6, [1, 1, 1, 1, 1, 1, 1]) },   // seven numbers: the weight of each band
-      { cls: 'sun', inner: K.sunDiscs(w * .5, h * .5, 60 * u, u) },
-    ] };
+    const K = Scenes.kit, u = K.unit(w, h);       // u: size scale, 1 at 390 wide
+    return { layers: [ { cls: 'sky', inner: K.skyBands(w, h * .6, [1, 1, 1, 1, 1, 1, 1]) } ] };
   }
 });
 ```
 
-- The id is lower case letters, digits and hyphens, starting with a letter; registering one twice throws.
-- `inner` is SVG elements as a string, with no `<svg>` wrapper. Draw in the picture's own pixels: x from 0 to `w`, y from 0 to `h`. `cls` names the layer (`pl-sky`).
-- Colours go in `fill=` and `stroke=` attributes as hex (`#ffb020`). Never use `style=` or CSS for colour: the day theme reads only those attributes. Use the names in `K.C` (`n1` to `n3` greys, `a1` to `a5` ambers) when you can.
-- Use `K.rnd(seed)` for anything random. Never use `Math.random`, `Date` or the clock: the rebuild test fails.
-- Use the kit before writing shapes by hand: [the kit](docs/authoring-guide.md#the-kit). Anything it lacks (a rope, a ring, a lit edge on a box) you write as your own helper function ([Your own helpers](docs/authoring-guide.md#your-own-helpers)).
-- `K.ridge()` returns a list of points, not a string; they are `step` apart (default 5) and start at `x = -step`, so the height of a ridge at `x` is `p[Math.round(x / step + 1)][1]` (`examples/scenes/headland.js` wraps this in `at`).
-- A subject needs a tone that differs from what is behind it: a dark subject in `C.n1` vanishes against the night sky, and a subject in the same grey as the ridge behind it vanishes by day and by night. Give it a lighter or darker value, a lit side and a faint white hairline.
-- Layer order is the only z-order: a thing that must cross another needs its own later layer.
-- Every edge that faces the light gets a thin rim; shadows run away from it. Paint everything below the horizon down to `h`.
+- **Palette.** Sky, ground and accent are the only colours you must give; the rest (`horizon light far near ink line`) are worked out and listed by `look.js`: tell the person which ones. Hex only, checked, errors name the colour. Give both sets; the rebuild test fails two that look the same. A picture set at one hour (midday) puts those colours in `day`, gets a second set for `night`, and the page sets `data-paint="day"`; tell the person. Your day colours are never sent through the day map. Inside `build`, take colours from `K.pal` (`K.pal.accent`, `K.pal.far`...) and make new ones with `K.mix(a, b, t)`; never write a hex that is not in the palette. Roles and rules: [guide](docs/authoring-guide.md#your-own-colours).
+- Three or four colours is enough: sky, ground, accent, and light (the moon or sun).
+- The id is lower case letters, digits and hyphens. `inner` is SVG as a string, in the picture's pixels. Colours go in `fill=` and `stroke=` only, never `style=`. Use `K.rnd(seed)`, never `Math.random` or the clock.
+- Use the kit before shapes by hand ([the kit](docs/authoring-guide.md#the-kit)): `skyBands glow sunDiscs moon cloud streaks stars birds ridge fillRidge rims strata sea hatch figLit figDark shadow pylon wire`. Read `examples/scenes/headland.js` first.
+- Layer order is z-order. Every edge that faces the light gets a thin rim. Paint everything below the horizon down to `h`.
+- A subject needs a tone unlike what is behind it.
 
-Read `examples/scenes/headland.js` (75 lines, uses most of the kit) before you write your own.
+**Known weak spots, and the part for each**
+- A glow is `K.glow`, never boxes (`rect`) behind hills. With a palette its edge is soft.
+- Night is its own picture, not a darker midday: `K.moon` and `K.stars`, no sun rings, no white clouds (`K.cloud` dims itself), lit windows. Dawn and dusk keep the sun; at any other hour the lint fails a sun in the night theme.
+- Clouds come from `K.cloud(x, y, width, seed)`, each with its own seed and width.
+- A pale mast or post is lost against a pale sun or low sky: draw it dark. The lint finds upright ones.
+- Water is `K.sea`. A big flat dark mass (a quay, a cliff) gets `K.hatch` or `K.strata`, or is made smaller; the look tool warns about an empty block at the bottom.
+- A subject must not sit on a mass beside it. Return `boxes: { subject: [x, y, w, h], avoid: [[x, y, w, h]] }` from `build`; the rebuild test fails if they touch at any tested size.
+- Day must differ from night: give a day set. The look tool warns when they look alike.
 
-## 4. Compose for two sizes
+## 4. Two sizes
 
-A wide picture is a different composition, not the first one stretched. The scene gets the real `w` and `h` and decides: `const wide = w > h * 1.15;` then use it for the few numbers that change (sun size and place, horizon, where the subject stands). Draw the phone size first and finish it, then the wide size. Test at 390 by 520 and 960 by 540. If the picture will be shown in a box of another shape or much smaller, build at that box's size and look at it at that size ([Sizes](docs/authoring-guide.md#sizes)). `examples/scenes/furrows.js` draws one field two ways.
+A wide picture is a different composition, not the first one stretched: `const wide = w > h * 1.15;` picks the few numbers that change. Draw the phone first and finish it, then the wide one. Test at 390 by 520 and 960 by 540. A banner or card of another shape: build at that shape ([Sizes](docs/authoring-guide.md#sizes)).
 
-## 5. Add the scene to the pages and look
+## 5. Check it
 
-Add a script tag for your file below the other scene files in `examples/preview.html` and in `tools/contract-test.html` (the second one above `contract-test.js`). A helper file goes before the scenes that use it. Serve the repository (`python3 -m http.server 8000 --bind 127.0.0.1`) and open `http://127.0.0.1:8000/examples/preview.html?id=my-scene&w=390&h=520`. An unknown id draws the scene `dawn`: if you see a different picture, check the id and the script tag.
+Keep every result line. Run from the project; paths are to your files.
+1. `node <skill>/tools/lint-scene.js art/<id>.js` must print `LINT PASS`. It runs your scene file, so use it only on files you trust.
+2. `node <skill>/tools/run-contract-test.js --scene art/<id>.js` must print `PASS`; it runs the scene in a browser.
+3. `node <skill>/tools/look.js art/<id>.js` makes one sheet, `art/looks/<id>.png` (later ones `<id>-2.png`; `--replace` only if the person asks): phone and wide, night and day. Open the sheet it names. Ask: one painted world? where does the eye go first? anything muddy, empty, overlapping? does day look like the same place in other light? Fix and run 1 to 3 again.
+4. Text on top: `node <skill>/tools/measure-contrast.js preview.html --root art --query "?w=960&h=540&text=1" --width 960 --height 540` (add `&paint=day` and `--scheme light` for day). It serves only `art/`.
 
-## 6. The day theme
+Run the tools from the project folder: their pages and pictures stay inside it. Do not move or relink its folders while a tool runs. The tools can load the project's own Playwright, so ask first if the person has not said its dependencies can be trusted.
 
-Add `&paint=day` to the address. The engine sends every colour of your scene through a colour map: pale colours become ink, dark cool colours become taupe, and cool colours of middle lightness become ink, so a light or saturated blue turns black; only warm colours survive. A scene with cool hues needs day colours of its own, each wrapped in `Scenes.kit.dayNative('#hex')` after an `isDay()` test, or an entry in `DAY_TUNE` in `engine/scene.js` ([Colour and the day theme](docs/authoring-guide.md#colour-and-the-day-theme)). Always look at the day picture: the map is a rule of thumb.
+## 6. Looking, and when you cannot
 
-## 7. Check it
+`look.js` uses only Playwright, with its safety sandbox on. If it exits 3, say plainly **"I have not seen this picture"** and give the person the command and address it prints, to look themselves. Lint does not see a picture, and a pale filled shape can vanish against a pale sky by day even when lint passes: look at the day picture. A failed or unviewed check is never "finished".
 
-Run in this order and keep the result lines:
+## 7. Put it on the page
 
-1. `node tools/lint-scene.js path/to/my-scene.js` must print `LINT PASS`. It reads the source for text, images, filters, gradients, element ids, unseeded random and inline styles; it does not run the scene.
-2. The rebuild test: open `http://127.0.0.1:8000/tools/contract-test.html`, or run `node tools/run-contract-test.js` (needs Playwright; set `NODE_PATH` to the `node_modules` that has it). It must print `PASS` with a scene count one higher than before. It builds each picture twice at two sizes, switches theme and back, and compares the picture markup. It does not prove the pixels match in other browsers or that a picture looks good.
-3. Look at four renders: phone and wide, night and day. Ask: is it one painted world, where does the eye go first, is anything muddy, pale or empty, does the wide picture look composed and not stretched, does the day picture look like the same place. Re-run 1 and 2 after every change.
-4. If text will sit on the picture: `node tools/measure-contrast.js examples/preview.html --query "?id=my-scene&w=960&h=540&text=1" --width 960 --height 540` (for day add `&paint=day` in the quotes and `--scheme light` outside). A PASS says only that every measured viewport text box reached the ratio at its 3rd-percentile sampled pixel; canvas, images, SVG text, text that appears later, hover and focus are not measured ([method and scope](docs/authoring-guide.md#measuring-text-contrast)).
+Ask before replacing site files. Then copy `art/engine/scene.js`, `art/engine/plate.css`, `art/engine/grain.png` (keep `plate.css` and `grain.png` together) and `art/<id>.js` into the site, link them, and mount the picture ([steps](docs/authoring-guide.md#putting-the-picture-on-a-real-page)). Say which files you copied or where. Use one fresh art folder per scene; old mixed folders can now fail, and `constructor` is reserved.
 
-If a check fails, fix the scene and run it again. Do not skip a check or describe a failing picture as finished.
+## 8. Show the person
 
-## 8. Show the human
+**The first line of your final reply is the first "Assuming:" line. Nothing comes before it, no status, no greeting.** Copy what lint prints under "Start your reply to the person with:": the two "Assuming:" lines and "Tell me if any of these is wrong." Saying them earlier too is welcome. Right after them, if you did not look, say so. Then the sheet (four pictures), the result lines from step 5, the colours you took or worked out, and a plain list of what is weak.
 
-Show pictures, not a list of checks: the scene at phone and wide size, night and day (four pictures, side by side), next to the reference at the same size; the result lines from steps 1 and 2 (and 4 if there is text); and a plain list of what is weak.
+## Trial tasks
 
-## Trial task
-
-To test this file, ask for: "Draw a scene called `windmill`: a windmill on a near ridge with a low sun behind a far ridge, for 390 by 520 and 960 by 540, in night and day theme."
-Expected: a `windmill.js` that prints `LINT PASS`, raises the scene count of the rebuild test by one, and renders at two sizes in two themes, plus a plain list of what is weak.
-A person judges by eye: the windmill reads at every size, the near ridge is darker than the far one, nothing turned black by day, and the wide picture is composed, not stretched.
+Vague: "I need a picture for the top of my website, as code." Expected: one short message with one question and three ideas, no files yet. Specific: "a small harbor at dusk with one red boat, blue and white site, phone and laptop". Expected: a final reply that opens with the two assumption lines, `art/` in the project, palette from the blue and white, LINT PASS, rebuild PASS, a sheet that was looked at (or "I have not seen this picture"), a list of weak spots.
