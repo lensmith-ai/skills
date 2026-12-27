@@ -10,7 +10,7 @@
    Give helper files first.
    Exit code 1 if any file breaks one. The scene file may be anywhere: give its path. */
 'use strict';
-const fs = require('fs'), path = require('path');
+const fs = require('fs'), path = require('path'), vm = require('vm');
 const { checkScenes } = require('./check-scene.js');
 const { within } = require('./project-paths.js');
 
@@ -27,7 +27,10 @@ let bad = 0;
 const files = process.argv.slice(2);
 if (!files.length) { console.error('usage: node tools/lint-scene.js <scene file> [more]'); process.exit(2); }
 files.forEach((f) => {
-  const lines = fs.readFileSync(f, 'utf8').split('\n');
+  let source;
+  try { source = fs.readFileSync(f, 'utf8'); } catch (e) { console.error('cannot read ' + f + ' (' + e.code + ')'); process.exit(2); }
+  try { new vm.Script(source.replace(/^#!.*/, ''), { filename: f }); } catch (e) { bad += 1; console.log(f + ': not valid JavaScript: ' + e.message); }
+  const lines = source.split('\n');
   const text = lines.join('\n').replace(/^\s*\/\/.*$|\/\*[\s\S]*?\*\//gm, '');   // one pass: a /* inside a // line opens nothing
   if (/dayNative/.test(text) && !/isDay\(/.test(text)) { bad += 1; console.log(f + ': dayNative without an isDay() test: the picture will look the same in night and day. Give the scene a palette (K.pal, docs/authoring-guide.md#your-own-colours)'); }
   RULES.forEach(([re, what]) => lines.forEach((l, i) => { if (re.test(l.replace(/\/\*.*?\*\//g, '').replace(/^\s*\/\/.*$/, ''))) { bad += 1; console.log(f + ':' + (i + 1) + ': ' + what + ': ' + l.trim().slice(0, 90)); } }));
