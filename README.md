@@ -1,5 +1,19 @@
 # Lensmith skills
 
+<picture> <source media="(prefers-reduced-motion: reduce)" srcset="skills/code-drawn-scenes/docs/four-ways.png"> <img src="docs/forest.gif" width="720" alt="A sentence is typed: Draw me a pine forest at dawn with a small cabin. The forest appears. Then one setting changes at a time: more mist, the cabin moves left, the trees turn to autumn colors, and night falls."> </picture>
+
+```sh
+git clone https://github.com/lensmith-ai/skills && python3 skills/start.py
+```
+
+On Windows (Command Prompt):
+
+```
+git clone https://github.com/lensmith-ai/skills && py skills\start.py
+```
+
+You need Git and Python 3.10 or newer, and nothing else. It opens the gallery of the code-drawn scenes skill. It serves only 127.0.0.1 on a free port, prints the address and opens your browser. Ctrl+C stops it.
+
 Skills that teach an AI coding assistant to make things that look right, for people who care how the result looks.
 
 A skill is a folder with a `SKILL.md` file your assistant reads, and the tools and examples it needs. Each folder works by itself.
@@ -7,11 +21,6 @@ A skill is a folder with a `SKILL.md` file your assistant reads, and the tools a
 | Skill | What it does |
 |---|---|
 | [Code-drawn scenes](skills/code-drawn-scenes/) | Draws flat, hard-edged pictures as small JavaScript functions. You can edit one part, keep the history in Git, and get a night and a day version from the same drawing. |
-
-<picture>
-  <source media="(prefers-reduced-motion: reduce)" srcset="skills/code-drawn-scenes/docs/four-ways.png">
-  <img src="docs/forest.gif" width="720" alt="A sentence is typed: Draw me a pine forest at dawn with a small cabin. The forest appears. Then one setting changes at a time: more mist, the cabin moves left, the trees turn to autumn colors, and night falls.">
-</picture>
 
 You write a sentence and get a picture made of code. Then a small edit changes one part and leaves the rest alone. This is the scene: [forest.js](docs/forest.js). Its first drawing took several rounds. The edits are small because the scene has a setting for each of them. The movement between the settings was made for this clip.
 
